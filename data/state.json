@@ -1,0 +1,529 @@
+{
+ "closes": [
+  "2026-12-18T16:55:00Z"
+ ],
+ "content_hash": "533b618be89a7b2eafdc0b7e66f6e0fc28eab650b607657ddd00afc48f69b1be",
+ "last_deploy_at": "2026-12-18T23:06:22Z",
+ "last_odds_at": null,
+ "last_odds_try_at": null,
+ "last_publish_at": "2026-12-18T23:06:22Z",
+ "offset": {
+  "2026/2027": 352
+ },
+ "programs": {
+  "375": {
+   "bulletin": {
+    "carryover_try": 0,
+    "closes_at": "2026-12-18T16:55:00Z",
+    "estimated_turnover_try": 122800000,
+    "id": "sportoto-375",
+    "is_default": false,
+    "matches": [
+     {
+      "away": "Göztepe",
+      "away_short": "Göztepe",
+      "cancelled": false,
+      "home": "Amed Sportif Faaliyetler",
+      "home_short": "Amed",
+      "kickoff": "2026-12-18T17:00:00Z",
+      "league": "Süper Lig",
+      "no": 1,
+      "play_pct": null,
+      "play_pct_sources": null,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Fenerbahçe",
+      "away_short": "Fenerbahçe",
+      "cancelled": false,
+      "home": "Kasımpaşa",
+      "home_short": "Kasımpaşa",
+      "kickoff": "2026-12-18T17:00:00Z",
+      "league": "Süper Lig",
+      "no": 2,
+      "play_pct": null,
+      "play_pct_sources": null,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "ikas Eyüpspor",
+      "away_short": "Eyüpspor",
+      "cancelled": false,
+      "home": "Tümosan Konyaspor",
+      "home_short": "Konyaspor",
+      "kickoff": "2026-12-19T10:30:00Z",
+      "league": "Süper Lig",
+      "no": 3,
+      "play_pct": null,
+      "play_pct_sources": null,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Erzurumspor FK",
+      "away_short": "Erzurumspor FK",
+      "cancelled": false,
+      "home": "Rams Başakşehir",
+      "home_short": "Başakşehir",
+      "kickoff": "2026-12-19T13:00:00Z",
+      "league": "Süper Lig",
+      "no": 4,
+      "play_pct": null,
+      "play_pct_sources": null,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Corendon Alanyaspor",
+      "away_short": "Alanyaspor",
+      "cancelled": false,
+      "home": "Galatasaray",
+      "home_short": "Galatasaray",
+      "kickoff": "2026-12-19T16:00:00Z",
+      "league": "Süper Lig",
+      "no": 5,
+      "play_pct": null,
+      "play_pct_sources": null,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Arca Çorum FK",
+      "away_short": "Çorum FK",
+      "cancelled": false,
+      "home": "Natura Dünyası Gençlerbirliği",
+      "home_short": "Gençlerbirliği",
+      "kickoff": "2026-12-20T10:30:00Z",
+      "league": "Süper Lig",
+      "no": 6,
+      "play_pct": null,
+      "play_pct_sources": null,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Gaziantep FK",
+      "away_short": "Gaziantep FK",
+      "cancelled": false,
+      "home": "Samsunspor",
+      "home_short": "Samsunspor",
+      "kickoff": "2026-12-20T13:00:00Z",
+      "league": "Süper Lig",
+      "no": 7,
+      "play_pct": null,
+      "play_pct_sources": null,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Çaykur Rizespor",
+      "away_short": "Rizespor",
+      "cancelled": false,
+      "home": "Beşiktaş",
+      "home_short": "Beşiktaş",
+      "kickoff": "2026-12-20T16:00:00Z",
+      "league": "Süper Lig",
+      "no": 8,
+      "play_pct": null,
+      "play_pct_sources": null,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Kocaelispor",
+      "away_short": "Kocaelispor",
+      "cancelled": false,
+      "home": "Trabzonspor",
+      "home_short": "Trabzonspor",
+      "kickoff": "2026-12-21T17:00:00Z",
+      "league": "Süper Lig",
+      "no": 9,
+      "play_pct": null,
+      "play_pct_sources": null,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Eintracht Frankfurt",
+      "away_short": "E. Frankfurt",
+      "cancelled": false,
+      "home": "B. Leverkusen",
+      "home_short": "Leverkusen",
+      "kickoff": "2026-12-19T14:30:00Z",
+      "league": "Bundesliga",
+      "no": 10,
+      "play_pct": null,
+      "play_pct_sources": null,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "B. Dortmund",
+      "away_short": "Dortmund",
+      "cancelled": false,
+      "home": "Leipzig",
+      "home_short": "Leipzig",
+      "kickoff": "2026-12-19T17:30:00Z",
+      "league": "Bundesliga",
+      "no": 11,
+      "play_pct": null,
+      "play_pct_sources": null,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Tottenham",
+      "away_short": "Tottenham",
+      "cancelled": false,
+      "home": "Liverpool",
+      "home_short": "Liverpool",
+      "kickoff": "2026-12-19T17:30:00Z",
+      "league": "Premier League",
+      "no": 12,
+      "play_pct": null,
+      "play_pct_sources": null,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Manchester United",
+      "away_short": "Man. United",
+      "cancelled": false,
+      "home": "Arsenal",
+      "home_short": "Arsenal",
+      "kickoff": "2026-12-20T16:30:00Z",
+      "league": "Premier League",
+      "no": 13,
+      "play_pct": null,
+      "play_pct_sources": null,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Como 1907",
+      "away_short": "Como 1907",
+      "cancelled": false,
+      "home": "AC Milan",
+      "home_short": "AC Milan",
+      "kickoff": "2026-12-19T17:00:00Z",
+      "league": "Serie A",
+      "no": 14,
+      "play_pct": null,
+      "play_pct_sources": null,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Juventus",
+      "away_short": "Juventus",
+      "cancelled": false,
+      "home": "AS Roma",
+      "home_short": "AS Roma",
+      "kickoff": "2026-12-19T19:45:00Z",
+      "league": "Serie A",
+      "no": 15,
+      "play_pct": null,
+      "play_pct_sources": null,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     }
+    ],
+    "odds_at": null,
+    "opens_at": null,
+    "percentages_at": null,
+    "program_no": 375,
+    "season": "2026-2027",
+    "status": "closed",
+    "title": "23. Oyun Programı",
+    "week": 23
+   },
+   "carryover": 0.0,
+   "closes_at": "2026-12-18T16:55:00Z",
+   "pct": {
+    "at": "2026-12-18T23:06:22Z",
+    "by_ext": {}
+   },
+   "round_id": 1550
+  }
+ },
+ "results": {
+  "1538": {
+   "close": "2026-10-23T16:55:00Z",
+   "tiers": {
+    "12": [
+     64371,
+     450.82
+    ],
+    "13": [
+     6951,
+     3339.95
+    ],
+    "14": [
+     419,
+     55408.17
+    ],
+    "15": [
+     14,
+     2902003.02
+    ]
+   }
+  },
+  "1539": {
+   "close": "2026-10-30T16:55:00Z",
+   "tiers": {
+    "12": [
+     22787,
+     1277.14
+    ],
+    "13": [
+     2216,
+     10506.24
+    ],
+    "14": [
+     114,
+     204226.63
+    ],
+    "15": [
+     4,
+     10185803.5
+    ]
+   }
+  },
+  "1540": {
+   "close": "2026-11-03T17:40:00Z",
+   "tiers": {
+    "12": [
+     380733,
+     39.87
+    ],
+    "13": [
+     81545,
+     158.24
+    ],
+    "14": [
+     8853,
+     1543.33
+    ],
+    "15": [
+     243,
+     140567.23
+    ]
+   }
+  },
+  "1541": {
+   "close": "2026-11-06T16:55:00Z",
+   "tiers": {
+    "12": [
+     718133,
+     28.24
+    ],
+    "13": [
+     168466,
+     102.33
+    ],
+    "14": [
+     20811,
+     877.1
+    ],
+    "15": [
+     1031,
+     44261.24
+    ]
+   }
+  },
+  "1542": {
+   "close": "2026-11-13T19:40:00Z",
+   "tiers": {
+    "12": [
+     176420,
+     73.71
+    ],
+    "13": [
+     28883,
+     382.71
+    ],
+    "14": [
+     2745,
+     4263.8
+    ],
+    "15": [
+     118,
+     247969.29
+    ]
+   }
+  },
+  "1543": {
+   "close": "2026-11-21T10:25:00Z",
+   "tiers": {
+    "12": [
+     15793,
+     1359.34
+    ],
+    "13": [
+     1598,
+     11419.23
+    ],
+    "14": [
+     104,
+     185782.23
+    ],
+    "15": [
+     4,
+     12075845.21
+    ]
+   }
+  },
+  "1544": {
+   "close": "2026-11-24T17:40:00Z",
+   "tiers": {
+    "12": [
+     92035,
+     133.35
+    ],
+    "13": [
+     13787,
+     756.7
+    ],
+    "14": [
+     1237,
+     8929.95
+    ],
+    "15": [
+     51,
+     541488.07
+    ]
+   }
+  },
+  "1545": {
+   "close": "2026-11-27T16:55:00Z",
+   "tiers": {
+    "12": [
+     3659,
+     4571.26
+    ],
+    "13": [
+     337,
+     42187.91
+    ],
+    "14": [
+     17,
+     885508.37
+    ],
+    "15": [
+     0,
+     37634106.02
+    ]
+   }
+  },
+  "1546": {
+   "close": "2026-12-01T19:40:00Z",
+   "tiers": {
+    "12": [
+     164609,
+     108.03
+    ],
+    "13": [
+     22254,
+     679.25
+    ],
+    "14": [
+     1308,
+     12236.57
+    ],
+    "15": [
+     10,
+     7764770.35
+    ]
+   }
+  },
+  "1547": {
+   "close": "2026-12-04T16:55:00Z",
+   "tiers": {
+    "12": [
+     5691,
+     3563.06
+    ],
+    "13": [
+     409,
+     42141.3
+    ],
+    "14": [
+     15,
+     1216644.18
+    ],
+    "15": [
+     0,
+     45624157.09
+    ]
+   }
+  },
+  "1548": {
+   "close": "2026-12-08T19:55:00Z",
+   "tiers": {
+    "12": [
+     3246,
+     6540.9
+    ],
+    "13": [
+     323,
+     55873.1
+    ],
+    "14": [
+     11,
+     1737145.54
+    ],
+    "15": [
+     0,
+     93395659.54
+    ]
+   }
+  },
+  "1549": {
+   "close": "2026-12-11T16:55:00Z",
+   "tiers": {
+    "12": [
+     101015,
+     330.38
+    ],
+    "13": [
+     14130,
+     2007.63
+    ],
+    "14": [
+     1229,
+     24439.89
+    ],
+    "15": [
+     56,
+     3008700.48
+    ]
+   }
+  }
+ },
+ "version": 1,
+ "years": [
+  "2026/2027",
+  "2025/2026",
+  "2024/2025",
+  "2023/2024",
+  "2022/2023"
+ ],
+ "years_at": "2026-12-18T23:06:22Z"
+}
