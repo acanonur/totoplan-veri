@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "generated_at": "2026-12-17T12:00:00Z",
+  "transfer_enabled": true,
+  "min_app_version": 1,
+  "dealers": [
+    {
+      "id": "nesine",
+      "name": "Nesine",
+      "start_url": "https://www.nesine.com/sportoto",
+      "allowed_hosts": ["www.nesine.com"],
+      "mode": "fill",
+      "max_blocks": 4,
+      "max_columns": 2500,
+      "column_price_try": 10,
+      "user_agent": "default",
+      "script_url": "https://acanonur.github.io/totoplan-veri/v1/dealers/nesine-1.js",
+      "script_sha256": "",
+      "enabled": true
+    },
+    {
+      "id": "bilyoner",
+      "name": "Bilyoner",
+      "start_url": "https://www.bilyoner.com/spor-toto",
+      "allowed_hosts": ["www.bilyoner.com"],
+      "mode": "fill",
+      "max_blocks": 4,
+      "max_columns": 2500,
+      "column_price_try": 10,
+      "user_agent": "default",
+      "script_url": "https://acanonur.github.io/totoplan-veri/v1/dealers/bilyoner-1.js",
+      "script_sha256": "",
+      "enabled": true
+    },
+    {
+      "id": "misli",
+      "name": "Misli",
+      "start_url": "https://www.misli.com/spor-toto",
+      "allowed_hosts": ["www.misli.com"],
+      "mode": "fill",
+      "max_blocks": 5,
+      "max_columns": 2500,
+      "column_price_try": 10,
+      "user_agent": "desktop",
+      "viewport_width": 980,
+      "script_url": "https://acanonur.github.io/totoplan-veri/v1/dealers/misli-1.js",
+      "script_sha256": "",
+      "enabled": true
+    },
+    {
+      "id": "iddaa",
+      "name": "iddaa.com",
+      "start_url": "https://www.iddaa.com/spor-toto",
+      "allowed_hosts": ["www.iddaa.com"],
+      "mode": "fill",
+      "max_blocks": 4,
+      "max_columns": 2500,
+      "column_price_try": 10,
+      "user_agent": "default",
+      "script_url": "https://acanonur.github.io/totoplan-veri/v1/dealers/iddaa-1.js",
+      "script_sha256": "",
+      "enabled": true
+    },
+    {
+      "id": "birebin",
+      "name": "Birebin",
+      "start_url": "https://www.birebin.com/spor-toto-oyna",
+      "allowed_hosts": ["www.birebin.com"],
+      "mode": "fill",
+      "max_blocks": 5,
+      "max_columns": 2500,
+      "column_price_try": 10,
+      "user_agent": "default",
+      "script_url": "https://acanonur.github.io/totoplan-veri/v1/dealers/birebin-1.js",
+      "script_sha256": "",
+      "enabled": true
+    },
+    {
+      "id": "oley",
+      "name": "Oley",
+      "start_url": "https://www.oley.com/spor-toto/oyna",
+      "allowed_hosts": ["www.oley.com"],
+      "mode": "manual",
+      "max_blocks": 4,
+      "max_columns": 2500,
+      "column_price_try": 10,
+      "user_agent": "default",
+      "enabled": true
+    }
+  ]
+}

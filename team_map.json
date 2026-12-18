@@ -1,0 +1,408 @@
+{
+ "_doc": "Hand-kept. aliases: operator name -> other spellings (the match is symmetric). short: display name, max 20 characters.",
+ "aliases": {
+  "Amed Sportif Faaliyetler": [
+   "Amed",
+   "Amed SK",
+   "Amedspor"
+  ],
+  "Arca Çorum FK": [
+   "Çorum FK",
+   "Corum FK",
+   "Çorum"
+  ],
+  "Beşiktaş": [
+   "Beşiktaş A.Ş.",
+   "Besiktas",
+   "Besiktas JK"
+  ],
+  "Corendon Alanyaspor": [
+   "Alanyaspor",
+   "Alanya"
+  ],
+  "Erzurumspor FK": [
+   "Erzurumspor",
+   "Erzurum BB",
+   "Erzurumspor FK"
+  ],
+  "Eyüpspor": [
+   "ikas Eyüpspor",
+   "Eyupspor"
+  ],
+  "ikas Eyüpspor": [
+   "Eyüpspor",
+   "Eyupspor"
+  ],
+  "Fenerbahçe": [
+   "Fenerbahçe A.Ş.",
+   "Fenerbahce",
+   "Fenerbahce SK"
+  ],
+  "Galatasaray": [
+   "Galatasaray A.Ş.",
+   "Galatasaray SK"
+  ],
+  "Gaziantep FK": [
+   "Gaziantep FK A.Ş.",
+   "Gaziantep"
+  ],
+  "Natura Dünyası Gençlerbirliği": [
+   "Gençlerbirliği",
+   "Genclerbirligi"
+  ],
+  "Gençlerbirliği": [
+   "Natura Dünyası Gençlerbirliği",
+   "Genclerbirligi"
+  ],
+  "Göztepe": [
+   "Göztepe A.Ş.",
+   "Goztepe"
+  ],
+  "Rams Başakşehir": [
+   "Başakşehir",
+   "Başakşehir FK",
+   "İstanbul Başakşehir",
+   "Istanbul Basaksehir"
+  ],
+  "İstanbul Başakşehir": [
+   "Başakşehir",
+   "Başakşehir FK",
+   "Rams Başakşehir",
+   "Istanbul Basaksehir"
+  ],
+  "Kasımpaşa": [
+   "Kasımpaşa A.Ş.",
+   "Kasimpasa"
+  ],
+  "Kocaelispor": [
+   "Kocaeli",
+   "Kocaelispor A.Ş."
+  ],
+  "Tümosan Konyaspor": [
+   "Konyaspor",
+   "Konyaspor A.Ş.",
+   "Konyaspor Kulübü"
+  ],
+  "Samsunspor": [
+   "Samsunspor A.Ş.",
+   "Samsunspor"
+  ],
+  "Trabzonspor": [
+   "Trabzonspor A.Ş.",
+   "Trabzonspor"
+  ],
+  "Çaykur Rizespor": [
+   "Rizespor",
+   "Çaykur Rizespor A.Ş.",
+   "Caykur Rizespor"
+  ],
+  "Antalyaspor": [
+   "Antalyaspor A.Ş."
+  ],
+  "Sivasspor": [
+   "Sivasspor"
+  ],
+  "Kayserispor": [
+   "Kayserispor"
+  ],
+  "Bodrum FK": [
+   "Bodrumspor",
+   "Bodrum"
+  ],
+  "Ankara Keçiörengücü": [
+   "A. Keçiörengücü",
+   "Keçiörengücü",
+   "Keciorengucu"
+  ],
+  "Bandırmaspor": [
+   "Bandirmaspor"
+  ],
+  "Batman Petrolspor": [
+   "Batman Petrol",
+   "Batmanspor"
+  ],
+  "Boluspor": [
+   "Boluspor Kulübü"
+  ],
+  "Bursaspor": [
+   "Bursaspor A.Ş."
+  ],
+  "Esenler Erokspor": [
+   "Esenler Erok",
+   "Erokspor"
+  ],
+  "Fatih Karagümrük": [
+   "F. Karagümrük",
+   "Karagümrük",
+   "Fatih Karagumruk"
+  ],
+  "Iğdır FK": [
+   "Iğdır",
+   "Igdir FK"
+  ],
+  "Manisa FK": [
+   "Manisa",
+   "Manisaspor"
+  ],
+  "Mardin 1969 Spor": [
+   "Mardin 1969",
+   "Mardin 1969 SK"
+  ],
+  "Muğlaspor Kulübü": [
+   "Muğlaspor",
+   "Muglaspor"
+  ],
+  "Pendikspor": [
+   "Pendikspor A.Ş."
+  ],
+  "Sarıyer": [
+   "Sarıyer SK",
+   "Sariyer"
+  ],
+  "Vanspor FK": [
+   "Vanspor",
+   "Van Spor"
+  ],
+  "Ümraniyespor": [
+   "Umraniyespor"
+  ],
+  "İstanbulspor": [
+   "Istanbulspor",
+   "İstanbulspor A.Ş."
+  ],
+  "B. Leverkusen": [
+   "Bayer Leverkusen",
+   "Bayer 04 Leverkusen",
+   "Leverkusen"
+  ],
+  "Bayer Leverkusen": [
+   "B. Leverkusen",
+   "Bayer 04 Leverkusen"
+  ],
+  "B. Dortmund": [
+   "Borussia Dortmund",
+   "Dortmund"
+  ],
+  "Borussia Dortmund": [
+   "B. Dortmund",
+   "Dortmund"
+  ],
+  "Leipzig": [
+   "RB Leipzig",
+   "RasenBallsport Leipzig"
+  ],
+  "RB Leipzig": [
+   "Leipzig"
+  ],
+  "Eintracht Frankfurt": [
+   "E. Frankfurt",
+   "Frankfurt"
+  ],
+  "Bayern Münih": [
+   "Bayern Munich",
+   "Bayern München",
+   "FC Bayern Munich"
+  ],
+  "Werder Bremen": [
+   "Bremen"
+  ],
+  "Vfb Stuttgart": [
+   "Stuttgart",
+   "VfB Stuttgart"
+  ],
+  "Freiburg": [
+   "SC Freiburg"
+  ],
+  "Augsburg": [
+   "FC Augsburg"
+  ],
+  "Schalke 04": [
+   "Schalke"
+  ],
+  "Liverpool": [
+   "Liverpool FC"
+  ],
+  "Tottenham": [
+   "Tottenham Hotspur",
+   "Spurs"
+  ],
+  "Tottenham Hotspur": [
+   "Tottenham"
+  ],
+  "Arsenal": [
+   "Arsenal FC"
+  ],
+  "Manchester United": [
+   "Man. Utd",
+   "Man Utd",
+   "Manchester Utd"
+  ],
+  "Manchester City": [
+   "Man. City",
+   "Man City"
+  ],
+  "Chelsea": [
+   "Chelsea FC"
+  ],
+  "Newcastle United": [
+   "Newcastle",
+   "Newcastle Utd"
+  ],
+  "Brighton & Hove Albion": [
+   "Brighton",
+   "Brighton and Hove Albion"
+  ],
+  "AFC Bournemouth": [
+   "Bournemouth"
+  ],
+  "Nottingham Forest": [
+   "Nott'm Forest",
+   "Nottm Forest"
+  ],
+  "Leeds United": [
+   "Leeds"
+  ],
+  "AC Milan": [
+   "Milan",
+   "AC Milan"
+  ],
+  "AS Roma": [
+   "Roma"
+  ],
+  "Roma": [
+   "AS Roma"
+  ],
+  "Inter": [
+   "Inter Milan",
+   "Internazionale",
+   "FC Internazionale Milano"
+  ],
+  "Como 1907": [
+   "Como"
+  ],
+  "Como": [
+   "Como 1907"
+  ],
+  "Juventus": [
+   "Juventus FC"
+  ],
+  "Napoli": [
+   "SSC Napoli"
+  ],
+  "Lazio": [
+   "SS Lazio"
+  ],
+  "Atalanta": [
+   "Atalanta BC"
+  ],
+  "Atletico Madrid": [
+   "Atlético Madrid",
+   "Atletico de Madrid"
+  ],
+  "Barcelona": [
+   "FC Barcelona"
+  ],
+  "Real Madrid": [
+   "Real Madrid CF"
+  ],
+  "Marsilya": [
+   "Marseille",
+   "Olympique Marseille"
+  ],
+  "Olympique Lyon": [
+   "Lyon",
+   "Olympique Lyonnais"
+  ],
+  "Lyon": [
+   "Olympique Lyon",
+   "Olympique Lyonnais"
+  ],
+  "Paris St Germain": [
+   "Paris Saint Germain",
+   "Paris Saint-Germain",
+   "PSG"
+  ],
+  "Paris Saint Germain": [
+   "Paris St Germain",
+   "Paris Saint-Germain",
+   "PSG"
+  ],
+  "Lille": [
+   "LOSC Lille"
+  ],
+  "Sporting Lizbon": [
+   "Sporting CP",
+   "Sporting Lisbon"
+  ],
+  "Porto": [
+   "FC Porto"
+  ],
+  "Slavia Prag": [
+   "Slavia Praha",
+   "Slavia Prague"
+  ],
+  "Shakhtar Donetsk": [
+   "Shakhtar",
+   "Shakhtar Donetsk"
+  ],
+  "CSKA Sofya": [
+   "CSKA Sofia"
+  ],
+  "Bodo Glimt": [
+   "Bodø/Glimt",
+   "Bodo/Glimt"
+  ],
+  "AEK Athens": [
+   "AEK",
+   "AEK Athens FC"
+  ],
+  "AEK": [
+   "AEK Athens"
+  ],
+  "PSV": [
+   "PSV Eindhoven"
+  ],
+  "PSV Eindhoven": [
+   "PSV"
+  ],
+  "Club Brugge": [
+   "Club Brugge KV"
+  ]
+ },
+ "short": {
+  "Amed Sportif Faaliyetler": "Amed",
+  "Arca Çorum FK": "Çorum FK",
+  "Corendon Alanyaspor": "Alanyaspor",
+  "ikas Eyüpspor": "Eyüpspor",
+  "Natura Dünyası Gençlerbirliği": "Gençlerbirliği",
+  "Rams Başakşehir": "Başakşehir",
+  "İstanbul Başakşehir": "Başakşehir",
+  "Tümosan Konyaspor": "Konyaspor",
+  "Çaykur Rizespor": "Rizespor",
+  "Gaziantep FK": "Gaziantep FK",
+  "Muğlaspor Kulübü": "Muğlaspor",
+  "Mardin 1969 Spor": "Mardin 1969",
+  "Ankara Keçiörengücü": "Keçiörengücü",
+  "Batman Petrolspor": "Batman Petrol",
+  "Esenler Erokspor": "Erokspor",
+  "Fatih Karagümrük": "Karagümrük",
+  "Brighton & Hove Albion": "Brighton",
+  "Manchester United": "Man. United",
+  "Manchester City": "Man. City",
+  "Newcastle United": "Newcastle",
+  "Nottingham Forest": "Nottm Forest",
+  "Tottenham": "Tottenham",
+  "Eintracht Frankfurt": "E. Frankfurt",
+  "B. Leverkusen": "Leverkusen",
+  "B. Dortmund": "Dortmund",
+  "Leipzig": "Leipzig",
+  "Shakhtar Donetsk": "Shakhtar",
+  "Sporting Lizbon": "Sporting",
+  "Paris St Germain": "PSG",
+  "Paris Saint Germain": "PSG",
+  "Olympique Lyon": "Lyon",
+  "Atletico Madrid": "Atletico",
+  "Bayern Münih": "Bayern",
+  "Vfb Stuttgart": "Stuttgart"
+ }
+}

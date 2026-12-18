@@ -1,0 +1,14 @@
+# Optional. Deploy with:  npx wrangler deploy
+name = "totoplan-tick"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+[vars]
+# Change these to your own repo. The URL must be the published bulten.json.
+GITHUB_REPO = "acanonur/totoplan-veri"
+BULTEN_URL = "https://acanonur.github.io/totoplan-veri/v1/bulten.json"
+
+# The secret GITHUB_TOKEN is NOT stored here. Run: npx wrangler secret put GITHUB_TOKEN

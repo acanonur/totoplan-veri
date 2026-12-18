@@ -1,0 +1,132 @@
+# Template: copy to .github/workflows/bulten.yml in the PUBLIC data repo (totoplan-veri).
+# The code (run.py) decides whether a tick does any work; cron only wakes it up.
+name: bulten
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'   # every 15 minutes, off the hour (best effort on GitHub)
+  workflow_dispatch:
+  repository_dispatch:
+    types: [bulten-tick]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: bulten
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    outputs:
+      changed: ${{ steps.run.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # The gate state in data/state.json (last run, last odds, result retries) changes on almost every
+      # run. It lives in the Actions cache, so a run that publishes nothing makes no commit. If the cache
+      # is gone, the copy in git (saved with the last published change) is used and the next run simply
+      # does a full fetch.
+      - name: Restore the gate state
+        uses: actions/cache/restore@v4
+        with:
+          path: data/state.json
+          key: bulten-state-${{ github.run_id }}
+          restore-keys: bulten-state-
+
+      - name: Build bulten.json
+        id: run
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          # A manual run from the Actions tab always does the work.
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
+        run: python3 run.py --state data/state.json --out site --archive data/archive $FORCE
+
+      # Nothing to publish: cache the state at once. A published change caches it only after the push and
+      # the Pages deploy succeeded (deploy job), so a failed push or deploy leaves the previous state and
+      # the next tick publishes again.
+      - name: Save the gate state
+        if: steps.run.outputs.changed != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: data/state.json
+          key: bulten-state-${{ github.run_id }}-${{ github.run_attempt }}
+
+      # Only a published change is committed: the site, the archive and the state. The 6 h heartbeat
+      # publishes at least every 6 hours, so the repository is never idle for the 60 days after which
+      # GitHub switches off scheduled workflows in a public repository.
+      - name: Commit data and site
+        if: steps.run.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data site
+          git diff --cached --quiet || git commit -m "bulten: update $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep $((i*5)); done; exit 1
+
+      - uses: actions/configure-pages@v5
+        if: steps.run.outputs.changed == 'true'
+
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.run.outputs.changed == 'true'
+        with:
+          path: site
+
+      - name: Keep the gate state for the deploy job
+        if: steps.run.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate-state
+          path: data/state.json
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Fetch the gate state
+        uses: actions/download-artifact@v4
+        with:
+          name: gate-state
+          path: data
+
+      - name: Save the gate state after a successful deploy
+        uses: actions/cache/save@v4
+        with:
+          path: data/state.json
+          key: bulten-state-${{ github.run_id }}-${{ github.run_attempt }}
+
+  # GitHub switches off scheduled workflows in a public repository after 60 days without activity.
+  # Published changes commit at least every 6 hours, but GitHub does not document whether commits made
+  # with GITHUB_TOKEN count as activity. As a second safety net this job calls the "enable workflow"
+  # API once a week while the schedule still runs (the approach of the common keepalive actions).
+  keepalive:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Re-enable the workflow on Monday mornings
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "$(date -u +%u)" = "1" ] && [ "$(date -u +%H)" = "07" ]; then
+            gh workflow enable bulten.yml --repo "$GITHUB_REPOSITORY"
+          fi

@@ -1,0 +1,6 @@
+# Never commit keys or local output.
+*.pem
+*.key
+manifest.json.sig
+dev/out/
+dev/node_modules/
