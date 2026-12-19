@@ -1,4 +1,4 @@
-# Template: copy to .github/workflows/bulten.yml in the PUBLIC data repo (totoplan-veri).
+# Builds v1/bulten.json and publishes it with GitHub Pages (template: data-pipeline/github/workflows/bulten.yml).
 # The code (run.py) decides whether a tick does any work; cron only wakes it up.
 name: bulten
 
