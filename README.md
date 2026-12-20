@@ -42,7 +42,8 @@ gerekmez. Testler ağa çıkmaz.
    secret** ile `ODDS_API_KEY` ekleyin (The Odds API anahtarı). Anahtar olmadan da
    çalışır; iddaa oranları anahtarsızdır.
 6. **Actions → bulten → Run workflow** ile bir kez elle çalıştırın. Elle çalıştırma
-   her zaman işi yapar ve içerik aynı olsa da yayınlar (`--force`).
+   (`force` kutusu varsayılan olarak işaretli) her zaman işi yapar ve içerik aynı olsa
+   da yayınlar (`--force`).
 7. Şu adresi açıp kontrol edin:
    `https://acanonur.github.io/totoplan-veri/v1/bulten.json`
 8. Adres farklıysa (başka kullanıcı adı ya da depo adı), uygulamadaki tek sabiti
@@ -62,7 +63,7 @@ Cron her 15 dakikada uyanır; **kod** işin yapılıp yapılmayacağına karar v
 * Her gün 07:07 UTC (10:07 TSİ, yeni program açılışı): zorunlu çalıştırma.
 
 Yayın, içerik değiştiyse yapılır (`generated_at` hariç özet karşılaştırılır) ya da
-son yayından 6 saat geçtiyse (kalp atışı); elle çalıştırma her zaman yayınlar. Yalnızca yayınlanan değişiklikler commit edilir
+son yayından 6 saat geçtiyse (kalp atışı); `force` işaretli elle çalıştırma her zaman yayınlar. Yalnızca yayınlanan değişiklikler commit edilir
 (`site/`, `data/archive/` ve `data/state.json`). Kalp atışı sayesinde en az 6 saatte bir commit olur;
 bu, GitHub'ın herkese açık depolarda 60 gün hareketsiz kalan zamanlanmış işleri kapatmasını önlemelidir.
 GitHub, GITHUB_TOKEN ile yapılan commit'lerin hareket sayılıp sayılmadığını belgelemediği için iş akışı
@@ -81,13 +82,21 @@ dakika, en çok 10 saat oldu. Bu sorun olursa:
 2. `cloudflare/wrangler.toml` içindeki `GITHUB_REPO` ve `BULTEN_URL` değerlerini
    kontrol edin.
 3. GitHub'da bir **fine-grained token** üretin: yalnızca bu depo, yalnızca
-   **Contents: Read and write** depo izni (`repository_dispatch` bunu ister;
-   "Actions" izni yetmez). Sonra: `npx wrangler secret put GITHUB_TOKEN`.
+   **Actions: Read and write** depo izni (`workflow_dispatch` bunu ister; bu izin
+   depodaki dosyaları değiştiremez). Sonra: `npx wrangler secret put GITHUB_TOKEN`.
 4. `cd cloudflare && npx wrangler deploy`.
 
+`wrangler` yerine Cloudflare panelinden de kurulabilir: `worker.js` içeriğiyle bir
+Worker oluşturun; **Settings → Variables and Secrets** altında `GITHUB_REPO` ve
+`BULTEN_URL` (metin) ile `GITHUB_TOKEN` (gizli) ekleyin; **Settings → Trigger Events**
+altında `*/15 * * * *` zamanlamasını ekleyin.
+
 Worker her 15 dakikada yayınlanmış `bulten.json` dosyasını okur, aynı kurala göre
-tetik gerekip gerekmediğine bakar ve gerekiyorsa `repository_dispatch`
-(`bulten-tick`) gönderir. Bu adım **zorunlu değildir**.
+tetik gerekip gerekmediğine bakar ve gerekiyorsa `bulten.yml` iş akışını
+`workflow_dispatch` ile `force=false` olarak başlatır; işi yine `run.py`'nin kapısı
+belirler. Token eksik ya da geçersizse çalıştırma Cloudflare panelinde hata olarak
+görünür. GitHub'ın kendi zamanlayıcısı yedek olarak çalışmaya devam eder. Bu adım
+**zorunlu değildir**.
 
 ### Yerel çalıştırma ve test
 
@@ -157,8 +166,8 @@ network.
 4. In the repo: **Settings → Pages → Source: GitHub Actions**.
 5. Optional: add the secret `ODDS_API_KEY` (The Odds API). Without it the pipeline
    works; the primary odds source needs no key.
-6. **Actions → bulten → Run workflow** once. A manual run always does the work and
-   publishes even when nothing changed.
+6. **Actions → bulten → Run workflow** once. A manual run (`force` is ticked by
+   default) always does the work and publishes even when nothing changed.
 7. Open `https://acanonur.github.io/totoplan-veri/v1/bulten.json` and check it.
 8. If your URL differs, change the one app constant `BULLETIN_URL` (Android
    `BulletinClient.kt`, iOS `BulletinClient.swift`), the `USER_AGENT` in `http.py`
@@ -176,7 +185,7 @@ Cron wakes up every 15 minutes; the **code** decides:
 * Once a day at 07:07 UTC (10:07 Turkey time, when the new programme opens).
 
 The site is deployed when the content hash (without `generated_at`) changed, or
-when the last deploy is more than 6 h old (heartbeat); a manual run always deploys.
+when the last deploy is more than 6 h old (heartbeat); a manual run with `force` always deploys.
 Only a published change is
 committed (`site/`, `data/archive/` and `data/state.json`); thanks to the heartbeat
 that is at least one commit every 6 hours, which should keep GitHub from disabling
@@ -196,10 +205,17 @@ enable it again in the Actions tab.
 GitHub cron is best effort (one measurement: median 26 min late, worst 10 h).
 If that hurts: create a free Cloudflare account, install `wrangler`, check the
 two values in `cloudflare/wrangler.toml`, create a fine-grained GitHub token
-limited to this one repo, run `npx wrangler secret put GITHUB_TOKEN`, then
-`cd cloudflare && npx wrangler deploy`. Every 15 minutes the Worker reads the
-published `bulten.json`, applies the same rule and, if a tick is due, sends a
-`repository_dispatch` event `bulten-tick`. This step is **optional**.
+limited to this one repo with only the repository permission **Actions: Read and
+write** (`workflow_dispatch` needs it; it cannot change files in the repo), run
+`npx wrangler secret put GITHUB_TOKEN`, then `cd cloudflare && npx wrangler deploy`.
+The Cloudflare dashboard works too: create a Worker from `worker.js`, add
+`GITHUB_REPO` and `BULTEN_URL` (text) and `GITHUB_TOKEN` (secret) under
+**Settings → Variables and Secrets**, and the schedule `*/15 * * * *` under
+**Settings → Trigger Events**. Every 15 minutes the Worker reads the published
+`bulten.json`, applies the same rule and, if a tick is due, starts `bulten.yml`
+with `workflow_dispatch` and `force=false`, so `run.py`'s gate still decides. A
+missing or rejected token shows as a failed run in the Cloudflare dashboard.
+GitHub's own schedule stays on as a fallback. This step is **optional**.
 
 ### Run and test locally
 

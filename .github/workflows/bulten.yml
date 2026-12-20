@@ -6,6 +6,12 @@ on:
   schedule:
     - cron: '7,22,37,52 * * * *'   # every 15 minutes, off the hour (best effort on GitHub)
   workflow_dispatch:
+    inputs:
+      force:
+        description: 'Do the work even when no tick is due'
+        type: boolean
+        default: true
+  # A gated tick from any token that may write to the repo: gh api -X POST repos/<owner>/<repo>/dispatches -f event_type=bulten-tick
   repository_dispatch:
     types: [bulten-tick]
 
@@ -46,8 +52,10 @@ jobs:
         id: run
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
-          # A manual run from the Actions tab always does the work.
-          FORCE: ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
+          # A manual run from the Actions tab does the work (force is ticked by default). The Cloudflare
+          # Worker (cloudflare/worker.js) sends force=false, so run.py's gate decides, as on a scheduled run.
+          # Both forms are accepted because an input sent through the API may arrive as the string 'true'.
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && (inputs.force == true || inputs.force == 'true') && '--force' || '' }}
         run: python3 run.py --state data/state.json --out site --archive data/archive $FORCE
 
       # Nothing to publish: cache the state at once. A published change caches it only after the push and

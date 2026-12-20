@@ -2,6 +2,8 @@
 name = "totoplan-tick"
 main = "worker.js"
 compatibility_date = "2026-12-01"
+# No public URL: the Worker only runs on its schedule.
+workers_dev = false
 
 [triggers]
 crons = ["*/15 * * * *"]
@@ -11,4 +13,5 @@ crons = ["*/15 * * * *"]
 GITHUB_REPO = "acanonur/totoplan-veri"
 BULTEN_URL = "https://acanonur.github.io/totoplan-veri/v1/bulten.json"
 
-# The secret GITHUB_TOKEN is NOT stored here. Run: npx wrangler secret put GITHUB_TOKEN
+# The secret GITHUB_TOKEN is NOT stored here (fine-grained token, this repo only,
+# "Actions: Read and write"). Run: npx wrangler secret put GITHUB_TOKEN
