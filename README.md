@@ -114,7 +114,8 @@ python3 -I run.py --force --state /tmp/s.json --out /tmp/site --archive /tmp/a
 `opens_at`, `closes_at`, `status`, `is_default`, `estimated_turnover_try`,
 `carryover_try`, `percentages_at`, `odds_at`, `matches[15]`. Her maçta `no`, `home`,
 `away`, kısa adlar, `league`, `kickoff`, `cancelled`, `play_pct`, `prob`, `value`,
-ek olarak `prob_src` (`odds` ya da `crowd`) ve `play_pct_sources`.
+ek olarak `prob_src` (`odds` ya da boş) ve `play_pct_sources`. Oran yoksa `prob`,
+`prob_src` ve `value` boştur (null); oynanma yüzdeleri olasılık yerine kullanılmaz.
 
 `percentages_at` yüzdelerin en son **değiştiği** zamandır (okunduğu zaman değil);
 böylece değişmeyen içerik yeni yayın sayılmaz.
@@ -221,8 +222,10 @@ there is no previous file, 2 the built document was invalid (the old one stays).
 
 ### Data model notes
 
-* `prob_src` is `odds` (derived from licensed fixed odds with the power method)
-  or `crowd` (mean play % / 100, when no odds were found).
+* `prob_src` is `odds` (derived from licensed fixed odds with the power method).
+  Without odds, `prob`, `prob_src` and `value` are null: the play percentages are
+  never published as a probability (until 20 Dec 2026 a `crowd` fallback did that,
+  and the app showed it as if it came from odds).
 * `play_pct_sources` is only a count.
 * `percentages_at` is the last time the percentages **changed**, so an unchanged
   file does not count as a new publication.

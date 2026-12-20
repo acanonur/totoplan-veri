@@ -138,8 +138,12 @@ def validate(doc):
                 v = m["value"]
                 if not (isinstance(v, list) and len(v) == 3 and all(_is_num(x) and x >= 0 for x in v)):
                     errs.append(mw + ".value: must be three numbers >= 0")
-            if m.get("prob_src") not in (None, "odds", "crowd"):
-                errs.append(mw + ": prob_src must be odds or crowd")
+            if m.get("prob_src") not in (None, "odds"):
+                errs.append(mw + ": prob_src must be odds or null")
+            if (m.get("prob") is None) != (m.get("prob_src") is None):
+                errs.append(mw + ": prob and prob_src must be both set or both null")
+            if m.get("prob") is None and m.get("value") is not None:
+                errs.append(mw + ": value needs prob")
             ps = m.get("play_pct_sources")
             if ps is not None and not (_is_int(ps) and 0 <= ps <= 10):
                 errs.append(mw + ": play_pct_sources must be a small integer")

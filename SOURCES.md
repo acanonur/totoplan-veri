@@ -118,8 +118,8 @@ So the code joins **by id**, with no name matching.
 
 Note: the iddaa sportsbook feed lists only its current betting week (on
 20 Dec 2026 its last kick-off was 21 Dec 23:45 Turkey time, 20:45 UTC). Odds for a programme a week
-ahead therefore appear only when iddaa publishes them; until then `prob` falls
-back to the crowd (as the code already does).
+ahead therefore appear only when iddaa publishes them; until then `prob` is null
+and the app shows no probability.
 
 ### Maths
 
@@ -127,8 +127,8 @@ back to the crowd (as the code already does).
   (Σ 1/o) outside 1.00..1.40. (A degenerate line of `[1, 8.79, 17.15]` was seen.)
 * Margin removal: **power method**. Find k in [1, 3] with Σ (1/o_i)^k = 1 by
   bisection, p_i = (1/o_i)^k. iddaa margins are often 10-20 %.
-* A match without odds gets `prob` = mean play % / 100 and `prob_src: "crowd"`.
-  With odds it is `"odds"`.
+* A match without odds gets `prob`, `prob_src` and `value` = null (no crowd
+  estimate: the app would show it as odds). With odds `prob_src` is `"odds"`.
 * `value[i] = prob[i] / (play_pct[i] / 100)`, 2 decimals (play % is floored at
   0.1 for the division).
 * Odds are refreshed at most every 3 h.

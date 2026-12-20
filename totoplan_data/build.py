@@ -12,21 +12,13 @@ def compute_value(prob, pct):
     return [round(p / (max(c, PCT_FLOOR) / 100.0), 2) for p, c in zip(prob, pct)]
 
 
-def crowd_prob(pct):
-    """Fallback probabilities: the public's shares as fractions, each share floored at
-    PCT_FLOOR so no sign gets 0 (the validator and the app reject prob <= 0)."""
-    f = [max(c, PCT_FLOOR) for c in pct]
-    s = sum(f)
-    return [round(c / s, 4) for c in f]
-
-
 def build_match(m, teammap, pct=None, n_sources=None, odds=None):
-    """One match object. pct: (p1,p0,p2); odds: {'prob': [...], 'src': 'odds'}."""
-    prob, prob_src = None, None
-    if odds:
-        prob, prob_src = list(odds["prob"]), "odds"
-    elif pct:
-        prob, prob_src = crowd_prob(pct), "crowd"
+    """One match object. pct: (p1,p0,p2); odds: {'prob': [...], 'src': 'odds'}.
+
+    prob comes only from odds. Without odds, prob, prob_src and value are null, so the
+    app shows no probability until odds arrive: the play percentages are not odds."""
+    prob = list(odds["prob"]) if odds else None
+    prob_src = "odds" if odds else None
     value = compute_value(prob, pct) if (prob and pct) else None
     return {
         "no": m.no,

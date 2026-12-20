@@ -53,6 +53,12 @@ class ValidateTest(unittest.TestCase):
         self.check(lambda d: d["active_bulletins"][0]["matches"][0].update(prob=[0.5, 0.5, 0.0]), "prob")
         self.check(lambda d: d["active_bulletins"][0]["matches"][0].update(prob=[0.5, 0.2, 0.1]), "sum")
 
+    def test_prob_src_is_odds_or_null_and_matches_prob(self):
+        m0 = lambda d: d["active_bulletins"][0]["matches"][0]
+        self.check(lambda d: m0(d).update(prob_src="crowd"), "prob_src")
+        self.check(lambda d: m0(d).update(prob_src=None), "both set or both null")
+        self.check(lambda d: m0(d).update(prob=None, prob_src=None), "value needs prob")
+
     def test_exactly_one_default(self):
         self.check(lambda d: d["active_bulletins"][0].update(is_default=False), "is_default")
 

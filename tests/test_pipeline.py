@@ -172,12 +172,14 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(m["prob_src"], "odds")
         self.assertIsNone(m["value"])
 
-    def test_odds_failing_falls_back_to_crowd(self):
+    def test_odds_failing_leaves_prob_empty(self):
         res, _ = self.run_at(NOW, client=FakeClient(
             fail=["sportsbookv2.iddaa.com"]))
         for m in res.doc["active_bulletins"][0]["matches"]:
-            self.assertEqual(m["prob_src"], "crowd")
-            self.assertAlmostEqual(sum(m["prob"]), 1.0, delta=0.001)
+            self.assertIsNotNone(m["play_pct"])
+            self.assertIsNone(m["prob_src"])
+            self.assertIsNone(m["prob"])
+            self.assertIsNone(m["value"])
         self.assertIsNone(res.doc["active_bulletins"][0]["odds_at"])
 
     def test_empty_odds_attempt_still_throttles_the_next_tick(self):
@@ -204,11 +206,10 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(sum(n for u, n in c3.counts.items()
                              if "the-odds-api" in u or "sportsbookv2" in u), 0)
 
-    def test_iddaa_failure_without_odds_api_key_uses_play_percentage_estimate(self):
+    def test_iddaa_failure_without_odds_api_key_publishes_no_probability(self):
         res, _ = self.run_at(NOW, client=FakeClient(fail=["sportsbookv2.iddaa.com"]), env={})
         ms = res.doc["active_bulletins"][0]["matches"]
-        self.assertTrue(all(m["prob_src"] != "odds" for m in ms))
-        self.assertTrue(all(m["prob_src"] == "crowd" for m in ms))
+        self.assertTrue(all(m["prob_src"] is None and m["prob"] is None for m in ms))
         self.assertTrue(any("iddaa failed" in w for w in res.report.warnings))
 
     def test_stored_percentages_survive_a_dealer_outage(self):

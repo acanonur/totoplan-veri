@@ -33,24 +33,26 @@ class BuildTest(unittest.TestCase):
         v = build.compute_value([0.5, 0.3, 0.2], (100.0, 0.0, 0.0))
         self.assertTrue(all(x == x and x < 1e6 for x in v))
 
-    def test_crowd_fallback_uses_mean_play_share(self):
+    def test_without_odds_there_is_no_probability(self):
+        # The play percentages are not odds: no crowd estimate is published as prob.
         b = make_bulletin(odds_by_ext={})
         m = b["matches"][0]
-        self.assertEqual(m["prob_src"], "crowd")
-        self.assertEqual(m["prob"], [0.5, 0.3, 0.2])
-        self.assertEqual(m["value"], [1.0, 1.0, 1.0])
+        self.assertEqual(m["play_pct"], [50.0, 30.0, 20.0])
+        self.assertIsNone(m["prob"])
+        self.assertIsNone(m["prob_src"])
+        self.assertIsNone(m["value"])
         self.assertIsNone(b["odds_at"])
 
     def test_zero_play_share_without_odds_stays_valid(self):
         b = make_bulletin(odds_by_ext={}, pct_by_ext={
             m.ext_id: ((50.0, 0.0, 50.0), 3) for m in op_matches(1550)})
         for m in b["matches"]:
-            self.assertTrue(all(p > 0 for p in m["prob"]))
-            self.assertAlmostEqual(sum(m["prob"]), 1.0, delta=0.001)
+            self.assertIsNone(m["prob"])
+            self.assertIsNone(m["value"])
         doc = build.build_document(build.finalize([b], NOW), NOW, 900)
         self.assertEqual(validate.validate(doc), [])
 
-    def test_odds_win_over_crowd(self):
+    def test_odds_give_prob_and_value(self):
         m = make_bulletin()["matches"][0]
         self.assertEqual(m["prob_src"], "odds")
         self.assertEqual(m["prob"], [0.6, 0.25, 0.15])
