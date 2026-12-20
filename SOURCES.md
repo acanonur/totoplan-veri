@@ -29,8 +29,9 @@ code requires `isSucceed`.
 
 Facts used:
 
-* `match.externalMatchId` is the join key with every dealer and with the odds
-  sources (see 3).
+* `match.externalMatchId` is the join key with the dealers when they give it
+  (early in the week they give 0/null and the join falls back to programme order
+  + kick-off + a team word, see 2) and with the odds sources (see 3).
 * `match.date` is local Turkey time. `closes_at` is `roundCloseDate` converted to
   UTC. The programme closes 5 minutes before the first kick-off; the run
   warns when it does not.
@@ -49,19 +50,40 @@ Facts used:
 
 ## 2. Play percentages (the "public" side of the value model)
 
-Every dealer shows the shares of its own players, so the numbers differ by a few
-points. We normalise each source to 100 and publish the **mean of the sources
+Every dealer shows the shares of its own players, so the numbers differ: by a few
+points once a programme has been on sale for a while, by tens of points on the
+opening day. We normalise each source to 100 and publish the **mean of the sources
 that answered**, and only the count (`play_pct_sources`). No per-dealer number
 is published. All four show the active programme only, so a source is used for
 a round only when its closing time equals the round's.
 
 | Source | URL | Join |
 |---|---|---|
-| iddaa (operator's platform) | `https://sportotov2.iddaa.com/SporToto` | `data.payinEndDate` = close; `events[].eventNo` = programme order; the kick-off is checked. Integer %. |
+| iddaa (operator's platform) | `https://sportotov2.iddaa.com/SporToto` | `data.payinEndDate` = close; no ids: `events[].eventNo` = programme order, equal kick-off, shared team word. Integer %. |
 | iddaa date list | `https://sportotov2.iddaa.com/SporToto/dateFilter` | `{payinEndDate, gameCycleNo}`; only for the number fallback. |
-| Nesine | `https://st.nesine.com/v2/Program` | `d.programStartDate` = close; `matches[].bahiskod` = externalMatchId; `percentage1/0/2`. Integer %. |
-| Bilyoner | `https://apingw.bilyoner.com/sto/programs/active`, then `/sto/playratio?gcNo=<n>` | `eventVOs[].eventId` = externalMatchId; `count_1/0/2` with one decimal. A closed programme returns 400, so the second call is skipped unless the close matches. |
-| Misli | `https://apivx.misli.com/api/web/v1/sportoto/active` | `data.draw.endDate` (epoch ms) = close; `events[].sgId` = externalMatchId; used only when `data.playRatio` is present. |
+| Nesine | `https://st.nesine.com/v2/Program` | `d.programStartDate` = close; `matches[].bahiskod` = externalMatchId when non-zero, else `matchNo` = programme order + equal kick-off (`eventDateEpoch`) + shared team word; `percentage1/0/2`. Integer %. |
+| Bilyoner | `https://apingw.bilyoner.com/sto/programs/active`, then `/sto/playratio?gcNo=<n>` | `eventVOs[].eventId` = externalMatchId when set, else `eventNo` = programme order + equal kick-off (`eventDate`) + shared team word; `count_1/0/2` with one decimal. A closed programme returns 400, so the second call is skipped unless the close matches. |
+| Misli | `https://apivx.misli.com/api/web/v1/sportoto/active` | `data.draw.endDate` (epoch ms) = close; `events[].sgId` = externalMatchId when set, else `no` = programme order + equal kick-off (`date`) + shared team word; used only when `data.playRatio` is present. |
+
+**How events are joined.** A non-zero id that the round knows wins. A non-zero
+id the round does not know is rejected (it is another match; never fall back to
+order). Early in the week the dealers have not yet been given the match ids
+(0 or null); then an event joins by programme order only if its kick-off equals
+the operator's and, when names are given, at least one distinctive word (accents
+and Turkish letters folded, generic words such as fc, sk, united ignored) is
+shared with the operator's home or away name, and the order's match must share
+more words than any other match with the same kick-off. This catches two matches
+with the same kick-off swapped (even when both share a word, such as Manchester),
+and tolerates spelling differences. An id join is never overwritten by an order
+join. Rejections are logged as info lines (at most 5 per source, then a count):
+"kick-off differs", "teams differ", "unknown id", "no such match",
+"match already joined". A source that cannot be parsed is only a warning.
+
+Dated fact: 20 Dec 2026, the day programme 376 opened: Nesine `bahiskod` 0,
+Bilyoner `eventId` null and Misli `sgId` missing for all 15 matches. On 17 Dec
+the three dealers had ids; iddaa never has ids (it always joins by order).
+Early in the week the sources can differ by tens of points on the same match
+(opening-day samples are small), so the mean is less certain than later.
 
 Not used: Birebin (needs a guest-token POST) and Oley (blocks data-centre IPs).
 
@@ -93,6 +115,11 @@ So the code joins **by id**, with no name matching.
    derived probabilities are published. The remaining-requests header is logged
    (the key is never logged). When under 10 % of the quota remains, odds refresh
    at most every 12 h. It has no TFF 1. Lig key.
+
+Note: the iddaa sportsbook feed lists only its current betting week (on
+20 Dec 2026 its last kick-off was 21 Dec 23:45 Turkey time, 20:45 UTC). Odds for a programme a week
+ahead therefore appear only when iddaa publishes them; until then `prob` falls
+back to the crowd (as the code already does).
 
 ### Maths
 

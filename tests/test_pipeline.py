@@ -126,6 +126,37 @@ class PipelineTest(unittest.TestCase):
         res, _ = self.run_at(NOW + timedelta(hours=6, minutes=1))
         self.assertTrue(res.changed)
 
+    def test_info_line_shows_per_source_counts(self):
+        res, _ = self.run_at(NOW)
+        self.assertIn("round 1550 play percentages from: bilyoner(15),iddaa(15),misli(15),nesine(15)",
+                      res.report.infos)
+
+    def test_rejected_events_are_logged_up_to_five(self):
+        from totoplan_data.sources import dealers
+        d = load("dl_nesine.json")
+        for e in d["d"]["matches"][:7]:
+            e["bahiskod"] = 0
+            e["eventDateEpoch"] += 3600 * 1000
+        res, _ = self.run_at(NOW, client=FakeClient(overrides={dealers.URL_NESINE: d}))
+        infos = res.report.infos
+        for n in range(1, 6):
+            self.assertIn("round 1550 nesine event %d: kick-off differs" % n, infos)
+        self.assertNotIn("round 1550 nesine event 6: kick-off differs", infos)
+        self.assertIn("round 1550 nesine: ... and 2 more", infos)
+        self.assertIn("round 1550 play percentages from: bilyoner(15),iddaa(15),misli(15),nesine(8)",
+                      infos)
+
+    def test_bad_bilyoner_close_is_only_a_warning(self):
+        from totoplan_data.sources import dealers
+        d = load("dl_bilyoner_active.json")
+        d["gameCycleEntityModel"]["payinEndDate"] = "garbage"
+        res, _ = self.run_at(NOW, client=FakeClient(overrides={dealers.URL_BILYONER_ACTIVE: d}))
+        self.assertEqual(res.exit_code, 0)
+        self.assertTrue(res.changed)
+        self.assertTrue(any("source bilyoner parse failed" in w for w in res.report.warnings))
+        self.assertIn("round 1550 play percentages from: iddaa(15),misli(15),nesine(15)",
+                      res.report.infos)
+
     def test_one_dealer_failing_still_publishes(self):
         res, _ = self.run_at(NOW, client=FakeClient(fail=["bilyoner.com"]))
         self.assertEqual(res.exit_code, 0)

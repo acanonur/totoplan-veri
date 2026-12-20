@@ -146,13 +146,24 @@ def run_pipeline(*, client, now, state, out_dir, archive_dir, teammap, env=None,
         raw = dealers.fetch_active(client, report.warnings)
         bil = raw.get(dealers.BILYONER)
         closes = {e["rnd"].close_local for e in open_entries}
-        b = dealers.parse_bilyoner(bil, None, open_entries[0]["matches"]) if bil else None
+        try:
+            b = dealers.parse_bilyoner(bil, None, open_entries[0]["matches"]) if bil else None
+        except Exception:  # noqa: BLE001 - readings_for_round reports the bad source below
+            b = None
         if b and b.close_local in closes:
             ratio = dealers.fetch_bilyoner_ratio(client, bil, report.warnings)
     for e in open_entries:
-        e["readings"] = dealers.readings_for_round(raw, ratio, e["matches"], e["rnd"].close_local)
-        names = ",".join(sorted(r.source for r in e["readings"] if r.pct)) or "none"
+        e["readings"] = dealers.readings_for_round(raw, ratio, e["matches"], e["rnd"].close_local,
+                                                   report.warnings)
+        names = ",".join("%s(%d)" % (r.source, len(r.pct))
+                         for r in sorted(e["readings"], key=lambda x: x.source) if r.pct) or "none"
         report.info("round %d play percentages from: %s" % (e["rnd"].id, names))
+        for r in e["readings"]:
+            for note in r.notes[:5]:
+                report.info("round %d %s" % (e["rnd"].id, note))
+            if len(r.notes) > 5:
+                report.info("round %d %s: ... and %d more" % (
+                    e["rnd"].id, r.source, len(r.notes) - 5))
 
     # 4. Program numbers ------------------------------------------------------
     for e in entries:

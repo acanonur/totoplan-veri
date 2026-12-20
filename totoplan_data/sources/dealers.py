@@ -8,11 +8,17 @@ Every parser returns a Reading or None:
   Reading.close_local   closing time of the programme the source shows
   Reading.program_no    the source's continuous number (gameCycleNo), if any
   Reading.pct           {external match id: (p1, p0, p2)} as given
+  Reading.notes         short notes on events that could not be joined
+Events join by id when the dealer gives one; early in the week the ids are
+0/null, then programme order + equal kick-off + a shared team word is used.
 All sources show the *active* programme only, so a Reading is applied to a
 round only when the close time is equal.
 """
 
+import re
+import unicodedata
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Dict, Optional, Tuple
 
 from ..timeutil import from_epoch_ms, parse_local, TRT
@@ -60,29 +66,134 @@ def normalise_triple(t, lo=90.0, hi=110.0):
     return tuple(v * 100.0 / s for v in vals)
 
 
-def _by_no(matches):
-    return {m.no: m for m in matches}
+_GENERIC = {"fc", "sk", "cf", "afc", "fk", "club", "united", "city", "town",
+            "utd", "spor", "sportif"}
+_TR = str.maketrans({"ı": "i", "İ": "i", "ş": "s", "Ş": "s", "ğ": "g", "Ğ": "g",
+                     "ü": "u", "Ü": "u", "ö": "o", "Ö": "o", "ç": "c", "Ç": "c"})
+
+
+def _words(text):
+    """Distinctive lower-case ASCII words of a team text (no generic club words)."""
+    if not isinstance(text, str):
+        return set()
+    t = unicodedata.normalize("NFKD", text.translate(_TR)).casefold()
+    t = "".join(c for c in t if not unicodedata.combining(c))
+    return {w for w in re.split(r"[^a-z0-9]+", t) if len(w) >= 3 and w not in _GENERIC}
+
+
+def _score(names, m):
+    """How many distinctive words the dealer's names share with an operator match."""
+    return len(_words(names) & (_words(m.home) | _words(m.away)))
+
+
+def _is_id(x):
+    return isinstance(x, int) and not isinstance(x, bool) and x != 0
+
+
+def _order_match(source, n, kickoff, names, by_no, matches, notes):
+    """Operator match for an id-less event by programme order, or None (with a note).
+
+    The kick-off must be equal. When names are given, the order's match must
+    share a word and share more words than every other match with the same
+    kick-off, so two swapped matches are caught even if they share a word.
+    """
+    m = by_no.get(n)
+    if m is None:
+        notes.append("%s event %s: no such match" % (source, n))
+        return None
+    if kickoff is None or kickoff != m.kickoff_local:
+        notes.append("%s event %s: kick-off differs" % (source, n))
+        return None
+    if isinstance(names, str) and names.strip():
+        top = _score(names, m)
+        rivals = [_score(names, o) for o in matches
+                  if o is not m and o.kickoff_local == m.kickoff_local]
+        if top == 0 or any(r >= top for r in rivals):
+            notes.append("%s event %s: teams differ" % (source, n))
+            return None
+    return m
+
+
+def join_events(source, events, matches, notes):
+    """Join dealer events to operator matches. Returns {ext_id: values}.
+
+    events: (n, ext, kickoff, names, values) with n the programme order.
+    A non-zero id that the round knows wins (first pass). A non-zero unknown
+    id is rejected. Events without an id join by programme order (second
+    pass), never onto a match that an id has already claimed.
+    """
+    by_id = {m.ext_id: m for m in matches}
+    by_no = {m.no: m for m in matches}
+    out, by_order = {}, []
+    for n, ext, kickoff, names, values in events:
+        if _is_id(ext):
+            m = by_id.get(ext)
+            if m is None:
+                notes.append("%s event %s: unknown id" % (source, n))
+            else:
+                out[m.ext_id] = values
+        else:
+            by_order.append((n, kickoff, names, values))
+    claimed = set(out)
+    for n, kickoff, names, values in by_order:
+        m = _order_match(source, n, kickoff, names, by_no, matches, notes)
+        if m is None:
+            continue
+        if m.ext_id in claimed:
+            notes.append("%s event %s: match already joined" % (source, n))
+            continue
+        claimed.add(m.ext_id)
+        out[m.ext_id] = values
+    return out
+
+
+def _safe_local(text):
+    try:
+        return parse_local(text)
+    except (TypeError, ValueError, AttributeError):
+        return None
+
+
+def _safe_ms(ms):
+    """Kick-off from epoch milliseconds (Turkey time), or None when unusable."""
+    v = _num(ms)
+    if v is None or v <= 0:
+        return None
+    try:
+        return from_epoch_ms(v).astimezone(TRT)
+    except (OverflowError, OSError, ValueError, TypeError):
+        return None
 
 
 def parse_iddaa(payload, matches):
-    """iddaa: events carry no ids, so join by eventNo = programme order."""
+    """iddaa: events carry no ids, so join by eventNo + kick-off + team words."""
     d = (payload or {}).get("data") if isinstance(payload, dict) else None
     if not isinstance(d, dict):
         return None
     r = Reading(IDDAA, parse_local(d.get("payinEndDate")), d.get("gameCycleNo"),
                 opens_local=parse_local(d.get("payinBeginDate")))
-    byno = _by_no(matches)
-    for e in d.get("events") or []:
-        m = byno.get(e.get("eventNo"))
-        if m is None:
-            continue
-        # Safety: the kick-off must agree, or the order assumption is wrong.
-        if e.get("eventDate") and parse_local(e["eventDate"]) != m.kickoff_local:
-            r.notes.append("iddaa event %s kick-off differs" % e.get("eventNo"))
-            continue
-        t = (e.get("homePercentage"), e.get("drawPercentage"), e.get("awayPercentage"))
-        r.pct[m.ext_id] = t
+    events = [(e.get("eventNo"), None, _safe_local(e.get("eventDate")), e.get("eventName"),
+               (e.get("homePercentage"), e.get("drawPercentage"), e.get("awayPercentage")))
+              for e in d.get("events") or []]
+    r.pct.update(join_events(IDDAA, events, matches, r.notes))
     return r
+
+
+def _nesine_kickoff(e):
+    k = _safe_ms(e.get("eventDateEpoch"))
+    if k is not None:
+        return k
+    try:
+        day = datetime.strptime(e.get("eventDate") or "", "%d.%m.%Y")
+        hh, mm = (e.get("eventTime") or "").split(":")
+        return day.replace(hour=int(hh), minute=int(mm), tzinfo=TRT)
+    except (TypeError, ValueError, AttributeError):
+        return None
+
+
+def _nesine_names(e):
+    parts = [x for x in (e.get("homeTeam"), e.get("awayTeam")) if isinstance(x, str) and x]
+    return " ".join(parts) or e.get("name")
 
 
 def parse_nesine(payload, matches):
@@ -91,11 +202,10 @@ def parse_nesine(payload, matches):
         return None
     r = Reading(NESINE, parse_local(d.get("programStartDate")), d.get("pNo"),
                 opens_local=parse_local(d.get("gamesStartDate")))
-    known = {m.ext_id for m in matches}
-    for e in d.get("matches") or []:
-        ext = e.get("bahiskod")
-        if ext in known:
-            r.pct[ext] = (e.get("percentage1"), e.get("percentage0"), e.get("percentage2"))
+    events = [(e.get("matchNo"), e.get("bahiskod"), _nesine_kickoff(e), _nesine_names(e),
+               (e.get("percentage1"), e.get("percentage0"), e.get("percentage2")))
+              for e in d.get("matches") or []]
+    r.pct.update(join_events(NESINE, events, matches, r.notes))
     return r
 
 
@@ -112,12 +222,15 @@ def parse_bilyoner(active, ratio, matches):
                 opens_local=parse_local(g.get("payinBeginDate")))
     if not isinstance(ratio, dict):
         return r
-    known = {m.ext_id for m in matches}
-    ext_by_no = {v.get("eventNo"): v.get("eventId") for v in g.get("eventVOs") or []}
+    info = {v.get("eventNo"): (v.get("eventId"), _safe_local(v.get("eventDate")),
+                               v.get("eventDescription"))
+            for v in g.get("eventVOs") or []}
+    events = []
     for e in ratio.get("playRatioList") or []:
-        ext = ext_by_no.get(e.get("eventNo"))
-        if ext in known:
-            r.pct[ext] = (e.get("count_1"), e.get("count_0"), e.get("count_2"))
+        n = e.get("eventNo")
+        ext, kick, names = info.get(n, (None, None, None))
+        events.append((n, ext, kick, names, (e.get("count_1"), e.get("count_0"), e.get("count_2"))))
+    r.pct.update(join_events(BILYONER, events, matches, r.notes))
     return r
 
 
@@ -132,14 +245,19 @@ def parse_misli(payload, matches):
     pr = d.get("playRatio")
     if not isinstance(pr, dict):  # only sometimes present
         return r
-    known = {m.ext_id for m in matches}
-    sg_by_no = {e.get("no"): e.get("sgId") for e in draw.get("events") or []}
+    dn, pn = draw.get("drawNumber"), pr.get("drawNumber")
+    if pn is not None and dn is not None and pn != dn:
+        r.notes.append("misli play ratio is for draw %s" % pn)
+        return r
+    info = {e.get("no"): (e.get("sgId"), _safe_ms(e.get("date")), e.get("name"))
+            for e in draw.get("events") or []}
+    events = []
     for e in pr.get("events") or []:
-        ext = sg_by_no.get(e.get("no"))
-        if ext not in known:
-            continue
+        n = e.get("no")
+        ext, kick, names = info.get(n, (None, None, None))
         sel = {s.get("name"): s.get("ratio") for s in e.get("selections") or []}
-        r.pct[ext] = (sel.get("1"), sel.get("0"), sel.get("2"))
+        events.append((n, ext, kick, names, (sel.get("1"), sel.get("0"), sel.get("2"))))
+    r.pct.update(join_events(MISLI, events, matches, r.notes))
     return r
 
 
@@ -192,14 +310,22 @@ def fetch_bilyoner_ratio(client, active, warnings):
         return None
 
 
-def readings_for_round(raw, bilyoner_ratio, matches, close_local):
-    """Parse the raw payloads for one round; keep only readings of that round."""
-    parsed = [
-        parse_iddaa(raw.get(IDDAA), matches),
-        parse_nesine(raw.get(NESINE), matches),
-        parse_bilyoner(raw.get(BILYONER), bilyoner_ratio, matches),
-        parse_misli(raw.get(MISLI), matches),
-    ]
+def readings_for_round(raw, bilyoner_ratio, matches, close_local, warnings=None):
+    """Parse the raw payloads for one round; keep only readings of that round.
+
+    A source that cannot be parsed is a warning, never an error.
+    """
+    jobs = ((IDDAA, lambda: parse_iddaa(raw.get(IDDAA), matches)),
+            (NESINE, lambda: parse_nesine(raw.get(NESINE), matches)),
+            (BILYONER, lambda: parse_bilyoner(raw.get(BILYONER), bilyoner_ratio, matches)),
+            (MISLI, lambda: parse_misli(raw.get(MISLI), matches)))
+    parsed = []
+    for name, job in jobs:
+        try:
+            parsed.append(job())
+        except Exception as exc:  # noqa: BLE001 - a bad source is only a warning
+            if warnings is not None:
+                warnings.append("source %s parse failed: %s" % (name, exc))
     return [r for r in parsed if r is not None and r.close_local == close_local]
 
 
