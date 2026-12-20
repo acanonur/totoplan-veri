@@ -1,19 +1,54 @@
-  // ---- Misli (desktop template only) ----
-  // Cells are #sporToto tbody.couponWrapper tr.couponItem > td[data-column=9..23] input[type=checkbox]; block A = 9-11, B = 12-14, ... E = 21-23.
-  // The inputs have no ids. input.click() registers. The phone template (tabs, no table) is refused with reason mobile_template:
-  // the manifest asks for a desktop user agent for this dealer.
+  // ---- Misli ----
+  // The page serves two templates by layout width (the meta viewport is device-width, so a phone always gets the phone one).
+  // Desktop table: #sporToto tbody.couponWrapper tr.couponItem > td[data-column=9..23] input[type=checkbox]; block A = 9-11,
+  // B = 12-14, ... E = 21-23. The inputs have no ids. input.click() registers. Footer: span.STCouponValue "Kolon Adedi:" etc.
+  // Phone template: tabs .bodys .head ul > li.tabItem (A..E Kolonu, selected one has class active), rows .body .list ul.listInner > li
+  // (15), each with div.bets > div.item x3 in the order 1, X, 2. A selected sign is div.item.active (no input, no aria state).
+  // Footer: .colomCount small (columns), .coupon small (price), .footers .actionsBody .selectWrap select (multiplier).
+  // Tabs keep their own selections (checked live). The trash button .btn-delete clears only the visible tab, so clear() does not use it.
+  // Which template is in use is decided by the DOM: table rows present = desktop. data-v-* attributes are build hashes, never selected.
   var BLOCKS = 5;
   var progCache = null;
 
   function rowsEl() { return all('#sporToto tbody.couponWrapper tr.couponItem'); }
   function cell(row, b, s) { return row.querySelector('td[data-column="' + (9 + b * 3 + s) + '"] input[type="checkbox"]'); }
 
-  function probe() {
-    var rows = rowsEl();
-    if (rows.length === 0) {
-      var mobile = document.querySelector('ul.listInner, .STmobileColumn, .tabItem');
-      return { ok: false, reason: mobile ? 'mobile_template' : 'form_not_found', rows: 0, blocks: 0 };
+  // ---- phone template helpers ----
+  function tabEls() { return all('.bodys .head ul li.tabItem'); }
+  function listRows() { return all('.body .list ul.listInner > li'); }
+  function itemsOf(row) { return all('div.bets div.item', row); }
+  function isOn(item) { return item.classList.contains('active'); }
+  function activeTabIdx() {
+    var t = tabEls();
+    for (var i = 0; i < t.length; i++) if (t[i].classList.contains('active')) return i;
+    return -1;
+  }
+  function phoneFooter(sel) {
+    var e = document.querySelector('.footers ' + sel + ' small');
+    return e ? parseTl(txt(e)) : null;
+  }
+
+  function isDesktop() { return rowsEl().length > 0; }
+
+  function probePhone() {
+    var tabs = tabEls(), rows = listRows();
+    if (tabs.length === 0 && rows.length === 0) return { ok: false, reason: 'form_not_found', rows: 0, blocks: 0 };
+    if (rows.length !== ROWS) return { ok: false, reason: rows.length === 0 ? 'form_not_found' : 'layout_mismatch', rows: rows.length, blocks: tabs.length };
+    if (tabs.length !== BLOCKS) return { ok: false, reason: 'layout_mismatch', rows: ROWS, blocks: tabs.length };
+    for (var r = 0; r < rows.length; r++) {
+      var it = itemsOf(rows[r]);
+      if (it.length !== 3) return { ok: false, reason: 'layout_mismatch', rows: ROWS, blocks: tabs.length };
+      var c0 = txt(it[0].querySelector('span')), c1 = txt(it[1].querySelector('span')).toUpperCase(), c2 = txt(it[2].querySelector('span'));
+      if (c0 !== '1' || (c1 !== 'X' && c1 !== '0') || c2 !== '2') return { ok: false, reason: 'layout_mismatch', rows: ROWS, blocks: tabs.length };
     }
+    if (activeTabIdx() < 0) return { ok: false, reason: 'layout_mismatch', rows: ROWS, blocks: tabs.length };
+    if (phoneFooter('.colomCount') == null || phoneFooter('.coupon') == null) return { ok: false, reason: 'price_not_found', rows: ROWS, blocks: tabs.length };
+    return { ok: true, rows: ROWS, blocks: tabs.length };
+  }
+
+  function probe() {
+    if (!isDesktop()) return probePhone();
+    var rows = rowsEl();
     if (rows.length !== ROWS) return { ok: false, reason: 'layout_mismatch', rows: rows.length, blocks: 0 };
     var blocks = 0;
     for (var b = 0; b < BLOCKS + 1; b++) {
@@ -50,17 +85,15 @@
   }
 
   function multiplier() {
-    var sel = document.querySelector('#sporToto .STSelect select');
+    var sel = isDesktop() ? document.querySelector('#sporToto .STSelect select') : document.querySelector('.footers .actionsBody .selectWrap select');
     if (!sel) return Promise.resolve(null);
     if (sel.value === '1') return Promise.resolve(true);
     setSelectValue(sel, 1);
     return sleep(200).then(function () { return sel.value === '1'; });
   }
 
-  function clearAll() {
-    all('#sporToto tbody.couponWrapper tr.couponItem input[type="checkbox"]:checked').forEach(function (e) { e.click(); });
-    return sleep(100).then(function () { return all('#sporToto tbody.couponWrapper tr.couponItem input[type="checkbox"]:checked').length === 0; });
-  }
+  // ---- desktop table ----
+  function desktopChecked() { return all('#sporToto tbody.couponWrapper tr.couponItem input[type="checkbox"]:checked'); }
 
   function state(b, masks) {
     var rows = rowsEl();
@@ -72,7 +105,7 @@
     return true;
   }
 
-  function setBlock(b, masks) {
+  function setBlockDesktop(b, masks) {
     var rows = rowsEl();
     if (rows.length !== ROWS) return Promise.resolve(false);
     for (var r = 0; r < ROWS; r++) {
@@ -86,6 +119,78 @@
     return waitFor(function () { return state(b, masks); }, 1500, 60).then(function (v) { return !!v; });
   }
 
-  function readBack() { return { columns: footerValue('Kolon Adedi'), price: footerValue('Kupon Tutarı') }; }
+  // ---- phone template ----
+  // Selects tab b and waits until it is the active one and its 15 rows (3 items each) are there.
+  function gotoTab(b) {
+    var t = tabEls()[b];
+    if (!t) return Promise.resolve(false);
+    if (activeTabIdx() !== b) t.click();
+    return waitFor(function () {
+      if (activeTabIdx() !== b) return false;
+      var rows = listRows();
+      if (rows.length !== ROWS) return false;
+      for (var r = 0; r < ROWS; r++) if (itemsOf(rows[r]).length !== 3) return false;
+      return true;
+    }, 3000, 50).then(function (ok) { return ok ? sleep(120).then(function () { return true; }) : false; });
+  }
+
+  // Makes the visible tab equal masks (null = empty): clicks every item whose active state differs from the wanted one.
+  function applyPhone(masks) {
+    var rows = listRows();
+    if (rows.length !== ROWS) return false;
+    for (var r = 0; r < ROWS; r++) {
+      var want = masks ? signsOf(masks[r]) : [], it = itemsOf(rows[r]);
+      if (it.length !== 3) return false;
+      for (var s = 0; s < 3; s++) if (isOn(it[s]) !== (want.indexOf(s) >= 0)) it[s].click();
+    }
+    return true;
+  }
+  function matchesPhone(masks) {
+    var rows = listRows();
+    if (rows.length !== ROWS) return false;
+    for (var r = 0; r < ROWS; r++) {
+      var want = masks ? signsOf(masks[r]) : [], it = itemsOf(rows[r]);
+      if (it.length !== 3) return false;
+      for (var s = 0; s < 3; s++) if (isOn(it[s]) !== (want.indexOf(s) >= 0)) return false;
+    }
+    return true;
+  }
+
+  function setBlockPhone(b, masks) {
+    return gotoTab(b).then(function (ok) {
+      if (!ok || !applyPhone(masks)) return false;
+      return waitFor(function () { return activeTabIdx() === b && matchesPhone(masks); }, 1500, 60).then(function (v) { return !!v; });
+    });
+  }
+
+  function clearPhone() {
+    var k = 0;
+    function next() {
+      if (k >= BLOCKS) return gotoTab(0).then(function (ok) { return ok; });
+      var cur = k++;
+      return gotoTab(cur).then(function (ok) {
+        if (!ok || !applyPhone(null)) return false;
+        return waitFor(function () { return activeTabIdx() === cur && matchesPhone(null); }, 1500, 60).then(function (v) { return v ? next() : false; });
+      });
+    }
+    return next().then(function (ok) {
+      if (!ok) return false;
+      // The footer total covers all tabs: with everything cleared it must read 0 columns (null = not readable, not checked).
+      return waitFor(function () { var c = phoneFooter('.colomCount'); return c == null || c === 0; }, 1500, 60).then(function (v) { return !!v; });
+    });
+  }
+
+  function clearAll() {
+    if (!isDesktop()) return clearPhone();
+    desktopChecked().forEach(function (e) { e.click(); });
+    return sleep(100).then(function () { return desktopChecked().length === 0; });
+  }
+
+  function setBlock(b, masks) { return isDesktop() ? setBlockDesktop(b, masks) : setBlockPhone(b, masks); }
+
+  function readBack() {
+    if (isDesktop()) return { columns: footerValue('Kolon Adedi'), price: footerValue('Kupon Tutarı') };
+    return { columns: phoneFooter('.colomCount'), price: phoneFooter('.coupon') };
+  }
 
   var ADAPTER = { blocks: BLOCKS, probe: probe, programNo: programNo, multiplier: multiplier, clear: clearAll, setBlock: setBlock, readBack: readBack };

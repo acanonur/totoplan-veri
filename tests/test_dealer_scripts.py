@@ -63,10 +63,12 @@ class ManifestTest(unittest.TestCase):
             self.assertEqual(d['column_price_try'], 10)
             self.assertLessEqual(d['max_columns'], 2500)
 
-    def test_misli_needs_wide_viewport(self):
+    def test_misli_uses_the_phone_template_with_the_default_user_agent(self):
+        # misli-2.js handles the phone template; the page's viewport is device-width, so a wide viewport would not help.
         d = [x for x in load(MANIFEST)['dealers'] if x['id'] == 'misli'][0]
-        self.assertEqual(d['user_agent'], 'desktop')
-        self.assertEqual(d['viewport_width'], 980)
+        self.assertEqual(d['user_agent'], 'default')
+        self.assertNotIn('viewport_width', d)
+        self.assertTrue(d['script_url'].endswith('/misli-2.js'))
 
     def test_script_files_are_small(self):
         for n in os.listdir(DEALERS):

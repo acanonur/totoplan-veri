@@ -1,5 +1,37 @@
 # TESTED
 
+## Misli phone template (2026-12-20)
+
+Date: 2026-12-20 (live public page, GET only, no login). Script `misli-2.js` (version 2), phone template plus desktop table.
+Browser: Playwright, Chromium (headless), time zone `Europe/Istanbul`, locale `tr-TR`. Images, fonts and media not loaded.
+Profiles: `pixel` = Pixel 7 device profile (412 px wide, mobile user agent, like the app's default WebView) and `wide980` = desktop user agent, 980 px layout (desktop table).
+Output (screenshots, `result-misli-*.json`): `/tmp/claude-0/s/590505664507/scratchpad/misli-fix/` (test machine only).
+The cookie dialog was neither accepted nor rejected; it stayed over the page in every run.
+
+Why: the page's meta viewport is `width=device-width`, so a phone WebView always gets the phone template; `misli-1.js` (desktop table only) refused it with `mobile_template`.
+The manifest no longer asks for a desktop user agent or `viewport_width` for Misli.
+
+| Profile | Template served | Result |
+| --- | --- | --- |
+| pixel | phone (tabs, `div.item.active`) | all pass |
+| wide980 | desktop table | all pass |
+
+Steps that passed on both profiles: inject twice (same object, version 2); `check()` (ok, rows 15, blocks 5, programme 376 read, `program_checked` true);
+`fill` of a one-column coupon, of 5 single-row blocks, of a 3x3 block (9 columns), of a 2,187-column block (3^7) and of a mixed 5-block coupon
+(2,199 columns); in every case the page's footer column count and price equalled the coupon (for example 2,199 columns and 21.990,00 TL; 2,187 columns and 21.870,00 TL);
+`bad_coupon` (columns plus one), `program_mismatch` and malformed coupons refused without touching the page; multiplier set to 3 first and back to 1 after `fill()`;
+`clear()` ok (on pixel the footer read 0 columns; on wide980 no box stayed ticked).
+Fill time on the phone template: about 1.5 s for one block, about 2.6 s for 5 blocks (desktop table: about 0.5 s).
+
+Findings on the live phone page (3 page loads: 1 probe, 1 `pixel` run, 1 `wide980` run):
+- Switching tabs keeps every tab's selections; the footer total is the sum over all tabs (a block with fewer than 15 chosen rows counts 0 columns).
+- The trash button (`.btn-delete`) clears only the visible tab and opens no dialog. `clear()` therefore removes the active signs one by one on every tab and does not use the trash button.
+- Clicking works behind the cookie dialog.
+
+Not covered: a real Android WebView or iOS WKWebView, logged-in pages, the play button (never touched). Earlier results (2026-12-17) are below; their Misli rows are superseded by this section.
+
+---
+
 Date: 2026-12-17 (live public pages, no login).
 Browser: Playwright 1.63.0, Chromium 158.0.8127.88 (headless), time zone `Europe/Istanbul`, locale `tr-TR`.
 Profiles: `desktop` = 1366 x 900. `pixel` = Playwright's Pixel 7 device profile (412 x 839, mobile user agent, touch).
@@ -30,7 +62,7 @@ itself were choosing a multiplier of 3 (to test that the script forces it back t
 | --- | --- | --- | --- |
 | Nesine | all pass | all pass | Same ids in both templates. Price read only (no column counter); `page_columns` is `null`. |
 | Bilyoner | all pass | all pass | Tab switch and pill re-query works on both. `fill` of 4 blocks takes about 2.5 s. |
-| Misli | all pass | REFUSED (`mobile_template`) | Phone template is not supported on purpose. With a desktop user agent on a Pixel-sized screen it is still the phone template. With a desktop user agent and a 980 px wide layout (`wide980`) all steps pass. |
+| Misli | all pass | REFUSED (`mobile_template`) | Superseded 2026-12-20: `misli-2.js` supports the phone template (see the top section). `misli-1.js` refused it. |
 | iddaa.com | all pass | all pass | The phone template (tabs and `aria-pressed` buttons) is handled; 4 blocks take about 6 s there. |
 | Birebin | all pass | all pass | `program_no` is `null` on the first `check()` and 375 after the first fill (dealer's own draft). |
 

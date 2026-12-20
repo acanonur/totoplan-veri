@@ -68,7 +68,7 @@ function scenarios(n, programNo) {
 
 // Sets a multiplier of 3 on the page the way a user would (real select / typing). Returns what it did.
 async function setPageMultiplier(page, site) {
-  const sels = { nesine: '#multiply-select', misli: '#sporToto .STSelect select', birebin: '#Misli', iddaa: '#sporToto-multiplier-select' };
+  const sels = { nesine: '#multiply-select', misli: '#sporToto .STSelect select, .footers .actionsBody .selectWrap select', birebin: '#Misli', iddaa: '#sporToto-multiplier-select' };
   if (sels[site] && await page.locator(sels[site]).count()) { await page.selectOption(sels[site], '3'); return 'select=3'; }
   const txt = { bilyoner: '#multiplier', iddaa: '#sporToto-multiplier' };
   if (txt[site] && await page.locator(txt[site]).count()) { await page.fill(txt[site], '3'); return 'input=3'; }
@@ -76,7 +76,7 @@ async function setPageMultiplier(page, site) {
 }
 async function readPageMultiplier(page, site) {
   return page.evaluate((s) => {
-    const q = { nesine: '#multiply-select', misli: '#sporToto .STSelect select', birebin: '#Misli', iddaa: '#sporToto-multiplier-select, #sporToto-multiplier', bilyoner: '#multiplier' }[s];
+    const q = { nesine: '#multiply-select', misli: '#sporToto .STSelect select, .footers .actionsBody .selectWrap select', birebin: '#Misli', iddaa: '#sporToto-multiplier-select, #sporToto-multiplier', bilyoner: '#multiplier' }[s];
     const e = document.querySelector(q); return e ? e.value : null;
   }, site);
 }
@@ -186,8 +186,10 @@ async function runSite(browser, site, profile) {
       // checkboxes that belong to the coupon (not cookie banners), active Bilyoner pills, pressed iddaa phone sign buttons
       checked: [...document.querySelectorAll('input[type=checkbox]:checked')].filter((e) => /^(m-c-|ch-|column)/.test(e.id) || e.closest('#sporToto')).length,
       active: document.querySelectorAll('.spor-toto-pill--active').length
-        + [...document.querySelectorAll('button[aria-pressed="true"]')].filter((b) => /^[102]%/.test(b.textContent.trim())).length,
+        + [...document.querySelectorAll('button[aria-pressed="true"]')].filter((b) => /^[102]%/.test(b.textContent.trim())).length
+        + document.querySelectorAll('.body .list ul.listInner > li div.bets div.item.active').length, // Misli phone template (current tab)
     }));
+    if (site === 'misli') left.footer_columns = await page.evaluate(() => (document.querySelector('.colomCount small') || {}).textContent || null);
     step('clear', { result: r, left, pass: r.ok === true && left.checked === 0 && left.active === 0 });
     await shot('cleared');
   }

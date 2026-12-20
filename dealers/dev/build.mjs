@@ -1,4 +1,4 @@
-// Builds <dealer>-1.js from dev/core.part.js and dev/<dealer>.part.js.
+// Builds <dealer>-<version>.js from dev/core.part.js and dev/<dealer>.part.js.
 // Usage: node dev/build.mjs        (run it from anywhere)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,7 +12,7 @@ const core = fs.readFileSync(path.join(here, 'core.part.js'), 'utf8');
 const dealers = {
   nesine: { version: 1, what: 'Nesine Spor Toto coupon page (https://www.nesine.com/sportoto)' },
   bilyoner: { version: 1, what: 'Bilyoner Spor Toto coupon page (https://www.bilyoner.com/spor-toto)' },
-  misli: { version: 1, what: 'Misli Spor Toto coupon page, desktop template (https://www.misli.com/spor-toto)' },
+  misli: { version: 2, what: 'Misli Spor Toto coupon page, phone template (tabs) and desktop table (https://www.misli.com/spor-toto)' },
   iddaa: { version: 1, what: 'iddaa.com Spor Toto coupon page (https://www.iddaa.com/spor-toto)' },
   birebin: { version: 1, what: 'Birebin Spor Toto coupon page (https://www.birebin.com/spor-toto-oyna)' },
 };
