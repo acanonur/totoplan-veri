@@ -105,7 +105,9 @@ python3 -I run.py --force --state /tmp/s.json --out /tmp/site --archive /tmp/a
 * Sitelerin kullanım şartlarına saygı gösterin. İstekler düşük sıklıktadır
   (host başına günde en çok yaklaşık 100).
 * Bahisçi veya bayi adı uygulamada ve `bulten.json` içinde yoktur.
-* Üretilen yüzdeler tek bir havuzun değil, kaynakların ortalamasıdır.
+* Üretilen yüzdeler tek bir havuzun değil, kaynakların hacme göre ağırlıklı ortalamasıdır.
+  Ağırlıklar sabittir ve yaklaşık bir tahmindir, çünkü kaynaklar oynanma sayısı değil
+  yalnızca yüzde yayımlar (ayrıntılar `SOURCES.md` dosyasında).
 
 ### `bulten.json` alanları (özet)
 
@@ -217,8 +219,9 @@ there is no previous file, 2 the built document was invalid (the old one stays).
 * Respect the sites' terms. Requests are low-rate (at most about 100 a day per
   host; up to about 96 runs a day in the hot period, each with a few calls per host).
 * No dealer or bookmaker name appears in the app or in `bulten.json`.
-* Play percentages are the mean of the sources that answered, not a pool-wide
-  figure.
+* Play percentages are a volume-weighted mean of the sources that answered (fixed
+  weights, an approximate estimate because no source publishes play counts; see
+  `SOURCES.md`), not a pool-wide figure.
 
 ### Data model notes
 

@@ -52,8 +52,8 @@ Facts used:
 
 Every dealer shows the shares of its own players, so the numbers differ: by a few
 points once a programme has been on sale for a while, by tens of points on the
-opening day. We normalise each source to 100 and publish the **mean of the sources
-that answered**, and only the count (`play_pct_sources`). No per-dealer number
+opening day. We normalise each source to 100 and publish the **volume-weighted mean of the
+sources that answered** (see below), and only the count (`play_pct_sources`). No per-dealer number
 is published. All four show the active programme only, so a source is used for
 a round only when its closing time equals the round's.
 
@@ -84,6 +84,28 @@ Bilyoner `eventId` null and Misli `sgId` missing for all 15 matches. On 17 Dec
 the three dealers had ids; iddaa never has ids (it always joins by order).
 Early in the week the sources can differ by tens of points on the same match
 (opening-day samples are small), so the mean is less certain than later.
+
+**Weights.** The mean is weighted by volume, because the dealers differ a lot in
+size. No source publishes play counts (only percentages), so `VOLUME_WEIGHTS` in
+`totoplan_data/sources/dealers.py` holds fixed weights that estimate each
+source's share of play: nesine 0.55, bilyoner 0.20, iddaa 0.15, misli 0.10.
+Per match, only the sources with a valid triple count; the weighted sum is
+divided by the sum of the weights present, so a missing source does not pull the
+result. A source id not in the table gets the smallest weight. These weights are
+an estimate, not measured play counts, and the evidence below covers all games,
+not Spor Toto alone:
+
+* Rekabet Kurumu final decision 24-11/194-78 (29.02.2024): Nesine (D Elektronik)
+  holds a dominant position in fixed-odds betting through virtual dealers.
+* Similarweb 2023 (reported by Chambers): nesine.com was the 40th most visited
+  site in Türkiye, bilyoner.com the 316th.
+* Fast Company Türkiye 2023, most valuable internet companies: Nesine 1st
+  (75 billion TL band), Bilyoner 6th (15 to 25 billion TL), Misli 10th
+  (10 to 15 billion TL).
+* Sayıştay 2024 audit of Spor Toto Teşkilat Başkanlığı: about 86 % of turnover
+  goes through the 6 virtual dealers and about 14 % through 6,459 physical
+  dealers; iddaa.com is the platform of the physical dealer network, not a
+  virtual dealer (Rekabet decision 21-55/781-387).
 
 Not used: Birebin (needs a guest-token POST) and Oley (blocks data-centre IPs).
 

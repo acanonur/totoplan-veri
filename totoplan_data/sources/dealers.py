@@ -1,7 +1,8 @@
 """Play percentages ("what the public plays") from the dealers and iddaa.
 
 Each source shows its own players' shares. We normalise each to 100 and take
-the mean over the sources that answer. Per-source numbers are never
+the volume-weighted mean over the sources that answer (VOLUME_WEIGHTS,
+renormalised over the sources present). Per-source numbers are never
 published; only the count of sources is.
 
 Every parser returns a Reading or None:
@@ -27,6 +28,24 @@ IDDAA = "iddaa"
 NESINE = "nesine"
 BILYONER = "bilyoner"
 MISLI = "misli"
+
+# Weights for combine(): an estimate of each source's share of play. No source
+# publishes play counts (only percentages), so these are fixed and approximate,
+# NOT measured counts. They rest on public, all-games (not Spor Toto alone) figures:
+#  - Rekabet Kurumu decision 24-11/194-78 (29.02.2024): Nesine (D Elektronik)
+#    holds a dominant position in fixed-odds betting through virtual dealers.
+#  - Similarweb 2023 (via Chambers): nesine.com 40th most visited site in
+#    Türkiye, bilyoner.com 316th.
+#  - Fast Company Türkiye 2023, most valuable internet companies: Nesine 1st,
+#    Bilyoner 6th, Misli 10th.
+#  - Sayıştay 2024 audit of Spor Toto Teşkilat Başkanlığı: about 86 % of turnover
+#    via the 6 virtual dealers, about 14 % via 6,459 physical dealers; iddaa.com
+#    is the platform of that physical network (Rekabet decision 21-55/781-387).
+# The weights sum to 1 and cover every source that is read for play percentages.
+VOLUME_WEIGHTS = {NESINE: 0.55, BILYONER: 0.20, IDDAA: 0.15, MISLI: 0.10}
+# A source id missing from the table gets the smallest weight: an unknown source
+# is more likely small than large, and it must never crash or dominate.
+DEFAULT_WEIGHT = min(VOLUME_WEIGHTS.values())
 
 URL_IDDAA = "https://sportotov2.iddaa.com/SporToto"
 URL_IDDAA_DATES = "https://sportotov2.iddaa.com/SporToto/dateFilter"
@@ -262,8 +281,11 @@ def parse_misli(payload, matches):
 
 
 def combine(readings, matches):
-    """Mean of the normalised triples per match.
+    """Volume-weighted mean of the normalised triples per match.
 
+    Each source with a valid triple for the match is weighted by VOLUME_WEIGHTS
+    (unknown ids get DEFAULT_WEIGHT) and the sum is divided by the sum of the
+    weights present, so a missing source does not pull the result.
     Returns {ext_id: (pct triple rounded to 1 decimal, number of sources)}.
     """
     out = {}
@@ -273,10 +295,11 @@ def combine(readings, matches):
             t = r.pct.get(m.ext_id)
             n = normalise_triple(t) if t is not None else None
             if n is not None:
-                triples.append(n)
+                triples.append((VOLUME_WEIGHTS.get(r.source, DEFAULT_WEIGHT), n))
         if not triples:
             continue
-        mean = [sum(t[i] for t in triples) / len(triples) for i in range(3)]
+        wsum = sum(w for w, _ in triples)
+        mean = [sum(w * t[i] for w, t in triples) / wsum for i in range(3)]
         s = sum(mean)
         mean = [round(v * 100.0 / s, 1) for v in mean]
         out[m.ext_id] = (tuple(mean), len(triples))

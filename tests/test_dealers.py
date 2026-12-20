@@ -54,7 +54,7 @@ class DealersTest(unittest.TestCase):
         del d["data"]["playRatio"]
         self.assertEqual(dealers.parse_misli(d, self.matches).pct, {})
 
-    def test_mean_of_normalised_sources(self):
+    def test_weighted_mean_of_normalised_sources(self):
         raw = {dealers.IDDAA: load("dl_iddaa.json"), dealers.NESINE: load("dl_nesine.json"),
                dealers.BILYONER: load("dl_bilyoner_active.json"),
                dealers.MISLI: load("dl_misli.json")}
@@ -64,10 +64,11 @@ class DealersTest(unittest.TestCase):
         out = dealers.combine(rs, self.matches)
         pct, n = out[self.m5]
         self.assertEqual(n, 4)
-        # mean of 88 / 85 / 87.4 / 85 = 86.35 ; 10 / 11 / 9.5 / 12 = 10.625 ; 2 / 4 / 3.1 / 3 = 3.025
-        self.assertAlmostEqual(pct[0], 86.35, delta=0.06)
-        self.assertAlmostEqual(pct[1], 10.6, delta=0.06)
-        self.assertAlmostEqual(pct[2], 3.0, delta=0.06)
+        # weights iddaa .15, nesine .55, bilyoner .20, misli .10:
+        # 88/85/87.4/85 -> 85.93 ; 10/11/9.5/12 -> 10.65 ; 2/4/3.1/3 -> 3.42
+        self.assertAlmostEqual(pct[0], 85.93, delta=0.06)
+        self.assertAlmostEqual(pct[1], 10.65, delta=0.06)
+        self.assertAlmostEqual(pct[2], 3.42, delta=0.06)
         self.assertAlmostEqual(sum(pct), 100.0, delta=0.11)
         self.assertEqual(len(out), 15)
 
@@ -281,7 +282,7 @@ class OrderJoinTest(unittest.TestCase):
         self.assertNotIn(self.matches[0].ext_id, r.pct)
         self.assertEqual(r.notes, ["nesine event 1: unknown id"])
 
-    def test_mean_of_four_order_joined_sources(self):
+    def test_weighted_mean_of_four_order_joined_sources(self):
         self.nes["d"]["matches"][0].update(percentage1=60, percentage0=30, percentage2=10)
         self.ratio["playRatioList"][0].update(count_1=50, count_0=30.0, count_2=20.0)
         self.mis["data"]["playRatio"]["events"][0]["selections"] = [
@@ -290,7 +291,8 @@ class OrderJoinTest(unittest.TestCase):
         out = dealers.combine(self.all_sources(), self.matches)
         pct, n = out[self.matches[0].ext_id]
         self.assertEqual(n, 4)
-        self.assertEqual(pct, (50.0, 27.5, 22.5))
+        # iddaa .15 [50,20,30], nesine .55 [60,30,10], bilyoner .20 [50,30,20], misli .10 [40,30,30]
+        self.assertEqual(pct, (54.5, 28.5, 17.0))
 
     def test_misli_play_ratio_of_another_draw_is_ignored(self):
         self.mis["data"]["playRatio"]["drawNumber"] = 375
@@ -324,6 +326,50 @@ class OrderJoinTest(unittest.TestCase):
         self.assertEqual(dealers.readings_for_round(raw, None, self.matches, None, warnings), [])
         self.assertEqual(len(warnings), 1)
         self.assertIn("source nesine parse failed", warnings[0])
+
+
+class CombineWeightsTest(unittest.TestCase):
+    """combine() with synthetic readings."""
+
+    class M:
+        ext_id = 7
+
+    def rd(self, source, triple):
+        return dealers.Reading(source, None, None, {7: triple} if triple else {})
+
+    def combine(self, *readings):
+        return dealers.combine(list(readings), [self.M()]).get(7)
+
+    def test_weights_sum_to_one_and_cover_all_sources(self):
+        self.assertAlmostEqual(sum(dealers.VOLUME_WEIGHTS.values()), 1.0)
+        class Offline:
+            def get_json(self, url):
+                raise OSError("offline")
+
+        read = set(dealers.fetch_active(Offline(), []))
+        self.assertEqual(set(dealers.VOLUME_WEIGHTS), read)
+        self.assertEqual(dealers.DEFAULT_WEIGHT, min(dealers.VOLUME_WEIGHTS.values()))
+
+    def test_equal_triples_give_the_same_triple(self):
+        out = self.combine(self.rd("nesine", (50, 30, 20)), self.rd("misli", (50, 30, 20)),
+                           self.rd("iddaa", (50, 30, 20)))
+        self.assertEqual(out, ((50.0, 30.0, 20.0), 3))
+
+    def test_two_sources_by_hand(self):
+        out = self.combine(self.rd("nesine", (60, 30, 10)), self.rd("misli", (20, 40, 40)))
+        # (0.55*60+0.10*20)/0.65 = 53.846 ; (16.5+4)/0.65 = 31.538 ; (5.5+4)/0.65 = 14.615
+        self.assertEqual(out, ((53.8, 31.5, 14.6), 2))
+
+    def test_missing_source_is_renormalised(self):
+        a = self.combine(self.rd("nesine", (60, 30, 10)), self.rd("bilyoner", (40, 40, 20)),
+                         self.rd("misli", None))
+        # (0.55*60+0.20*40)/0.75 = 54.667 ; (16.5+8)/0.75 = 32.667 ; (5.5+4)/0.75 = 12.667
+        self.assertEqual(a, ((54.7, 32.7, 12.7), 2))
+
+    def test_unknown_source_gets_smallest_weight(self):
+        out = self.combine(self.rd("nesine", (60, 30, 10)), self.rd("zzz", (20, 40, 40)))
+        same = self.combine(self.rd("nesine", (60, 30, 10)), self.rd("misli", (20, 40, 40)))
+        self.assertEqual(out, same)
 
 
 if __name__ == "__main__":
