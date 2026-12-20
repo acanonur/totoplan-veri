@@ -3,11 +3,11 @@
   "2026-12-18T16:55:00Z",
   "2026-12-26T12:25:00Z"
  ],
- "content_hash": "4d1800206dbc875cb9c964efb4cc56901f2fdd2bdf67b2121ba53077067e5345",
- "last_deploy_at": "2026-12-20T04:45:21Z",
+ "content_hash": "d2b6ea5d4cddc56f1bd563d64ee48e918ab6250698256e46ab73fe9cddd29262",
+ "last_deploy_at": "2026-12-20T08:49:46Z",
  "last_odds_at": null,
- "last_odds_try_at": "2026-12-20T04:45:21Z",
- "last_publish_at": "2026-12-20T04:45:21Z",
+ "last_odds_try_at": "2026-12-20T08:49:46Z",
+ "last_publish_at": "2026-12-20T08:49:46Z",
  "offset": {
   "2026/2027": 352
  },
@@ -280,11 +280,23 @@
       "kickoff": "2026-12-26T12:30:00Z",
       "league": "Premier League",
       "no": 1,
-      "play_pct": null,
-      "play_pct_sources": null,
-      "prob": null,
-      "prob_src": null,
-      "value": null
+      "play_pct": [
+       68.0,
+       23.0,
+       9.0
+      ],
+      "play_pct_sources": 1,
+      "prob": [
+       0.68,
+       0.23,
+       0.09
+      ],
+      "prob_src": "crowd",
+      "value": [
+       1.0,
+       1.0,
+       1.0
+      ]
      },
      {
       "away": "Sunderland",
@@ -295,11 +307,23 @@
       "kickoff": "2026-12-26T15:00:00Z",
       "league": "Premier League",
       "no": 2,
-      "play_pct": null,
-      "play_pct_sources": null,
-      "prob": null,
-      "prob_src": null,
-      "value": null
+      "play_pct": [
+       73.0,
+       22.0,
+       5.0
+      ],
+      "play_pct_sources": 1,
+      "prob": [
+       0.73,
+       0.22,
+       0.05
+      ],
+      "prob_src": "crowd",
+      "value": [
+       1.0,
+       1.0,
+       1.0
+      ]
      },
      {
       "away": "Brighton",
@@ -310,11 +334,23 @@
       "kickoff": "2026-12-26T15:00:00Z",
       "league": "Premier League",
       "no": 3,
-      "play_pct": null,
-      "play_pct_sources": null,
-      "prob": null,
-      "prob_src": null,
-      "value": null
+      "play_pct": [
+       9.9,
+       38.6,
+       51.5
+      ],
+      "play_pct_sources": 1,
+      "prob": [
+       0.099,
+       0.386,
+       0.515
+      ],
+      "prob_src": "crowd",
+      "value": [
+       1.0,
+       1.0,
+       1.0
+      ]
      },
      {
       "away": "Brentford",
@@ -325,11 +361,23 @@
       "kickoff": "2026-12-26T15:00:00Z",
       "league": "Premier League",
       "no": 4,
-      "play_pct": null,
-      "play_pct_sources": null,
-      "prob": null,
-      "prob_src": null,
-      "value": null
+      "play_pct": [
+       9.1,
+       15.2,
+       75.8
+      ],
+      "play_pct_sources": 1,
+      "prob": [
+       0.0909,
+       0.1518,
+       0.7572
+      ],
+      "prob_src": "crowd",
+      "value": [
+       1.0,
+       1.0,
+       1.0
+      ]
      },
      {
       "away": "Bournemouth",
@@ -340,11 +388,23 @@
       "kickoff": "2026-12-26T15:00:00Z",
       "league": "Premier League",
       "no": 5,
-      "play_pct": null,
-      "play_pct_sources": null,
-      "prob": null,
-      "prob_src": null,
-      "value": null
+      "play_pct": [
+       64.0,
+       28.0,
+       8.0
+      ],
+      "play_pct_sources": 1,
+      "prob": [
+       0.64,
+       0.28,
+       0.08
+      ],
+      "prob_src": "crowd",
+      "value": [
+       1.0,
+       1.0,
+       1.0
+      ]
      },
      {
       "away": "Liverpool",
@@ -355,11 +415,23 @@
       "kickoff": "2026-12-26T17:30:00Z",
       "league": "Premier League",
       "no": 6,
-      "play_pct": null,
-      "play_pct_sources": null,
-      "prob": null,
-      "prob_src": null,
-      "value": null
+      "play_pct": [
+       8.0,
+       18.0,
+       74.0
+      ],
+      "play_pct_sources": 1,
+      "prob": [
+       0.08,
+       0.18,
+       0.74
+      ],
+      "prob_src": "crowd",
+      "value": [
+       1.0,
+       1.0,
+       1.0
+      ]
      },
      {
       "away": "Manchester City",
@@ -370,11 +442,23 @@
       "kickoff": "2026-12-26T20:00:00Z",
       "league": "Premier League",
       "no": 7,
-      "play_pct": null,
-      "play_pct_sources": null,
-      "prob": null,
-      "prob_src": null,
-      "value": null
+      "play_pct": [
+       11.0,
+       17.0,
+       72.0
+      ],
+      "play_pct_sources": 1,
+      "prob": [
+       0.11,
+       0.17,
+       0.72
+      ],
+      "prob_src": "crowd",
+      "value": [
+       1.0,
+       1.0,
+       1.0
+      ]
      },
      {
       "away": "Chelsea",
@@ -385,11 +469,23 @@
       "kickoff": "2026-12-27T14:00:00Z",
       "league": "Premier League",
       "no": 8,
-      "play_pct": null,
-      "play_pct_sources": null,
-      "prob": null,
-      "prob_src": null,
-      "value": null
+      "play_pct": [
+       3.0,
+       4.0,
+       93.0
+      ],
+      "play_pct_sources": 1,
+      "prob": [
+       0.03,
+       0.04,
+       0.93
+      ],
+      "prob_src": "crowd",
+      "value": [
+       1.0,
+       1.0,
+       1.0
+      ]
      },
      {
       "away": "Nottingham Forest",
@@ -400,11 +496,23 @@
       "kickoff": "2026-12-27T16:30:00Z",
       "league": "Premier League",
       "no": 9,
-      "play_pct": null,
-      "play_pct_sources": null,
-      "prob": null,
-      "prob_src": null,
-      "value": null
+      "play_pct": [
+       55.0,
+       32.0,
+       13.0
+      ],
+      "play_pct_sources": 1,
+      "prob": [
+       0.55,
+       0.32,
+       0.13
+      ],
+      "prob_src": "crowd",
+      "value": [
+       1.0,
+       1.0,
+       1.0
+      ]
      },
      {
       "away": "Arsenal",
@@ -415,11 +523,23 @@
       "kickoff": "2026-12-27T19:00:00Z",
       "league": "Premier League",
       "no": 10,
-      "play_pct": null,
-      "play_pct_sources": null,
-      "prob": null,
-      "prob_src": null,
-      "value": null
+      "play_pct": [
+       3.0,
+       4.0,
+       93.0
+      ],
+      "play_pct_sources": 1,
+      "prob": [
+       0.03,
+       0.04,
+       0.93
+      ],
+      "prob_src": "crowd",
+      "value": [
+       1.0,
+       1.0,
+       1.0
+      ]
      },
      {
       "away": "Charleroi",
@@ -430,11 +550,23 @@
       "kickoff": "2026-12-26T12:30:00Z",
       "league": null,
       "no": 11,
-      "play_pct": null,
-      "play_pct_sources": null,
-      "prob": null,
-      "prob_src": null,
-      "value": null
+      "play_pct": [
+       92.1,
+       5.9,
+       2.0
+      ],
+      "play_pct_sources": 1,
+      "prob": [
+       0.921,
+       0.059,
+       0.02
+      ],
+      "prob_src": "crowd",
+      "value": [
+       1.0,
+       1.0,
+       1.0
+      ]
      },
      {
       "away": "Cercle Brugge",
@@ -445,11 +577,23 @@
       "kickoff": "2026-12-26T15:00:00Z",
       "league": null,
       "no": 12,
-      "play_pct": null,
-      "play_pct_sources": null,
-      "prob": null,
-      "prob_src": null,
-      "value": null
+      "play_pct": [
+       8.0,
+       19.0,
+       73.0
+      ],
+      "play_pct_sources": 1,
+      "prob": [
+       0.08,
+       0.19,
+       0.73
+      ],
+      "prob_src": "crowd",
+      "value": [
+       1.0,
+       1.0,
+       1.0
+      ]
      },
      {
       "away": "Union Saint Gilloise",
@@ -460,11 +604,23 @@
       "kickoff": "2026-12-26T19:45:00Z",
       "league": null,
       "no": 13,
-      "play_pct": null,
-      "play_pct_sources": null,
-      "prob": null,
-      "prob_src": null,
-      "value": null
+      "play_pct": [
+       13.0,
+       22.0,
+       65.0
+      ],
+      "play_pct_sources": 1,
+      "prob": [
+       0.13,
+       0.22,
+       0.65
+      ],
+      "prob_src": "crowd",
+      "value": [
+       1.0,
+       1.0,
+       1.0
+      ]
      },
      {
       "away": "Antwerp",
@@ -475,11 +631,23 @@
       "kickoff": "2026-12-27T17:30:00Z",
       "league": null,
       "no": 14,
-      "play_pct": null,
-      "play_pct_sources": null,
-      "prob": null,
-      "prob_src": null,
-      "value": null
+      "play_pct": [
+       85.9,
+       7.1,
+       7.1
+      ],
+      "play_pct_sources": 1,
+      "prob": [
+       0.8581,
+       0.0709,
+       0.0709
+      ],
+      "prob_src": "crowd",
+      "value": [
+       1.0,
+       1.0,
+       1.0
+      ]
      },
      {
       "away": "Zulte Waregem",
@@ -490,16 +658,28 @@
       "kickoff": "2026-12-27T18:15:00Z",
       "league": null,
       "no": 15,
-      "play_pct": null,
-      "play_pct_sources": null,
-      "prob": null,
-      "prob_src": null,
-      "value": null
+      "play_pct": [
+       18.0,
+       18.0,
+       64.0
+      ],
+      "play_pct_sources": 1,
+      "prob": [
+       0.18,
+       0.18,
+       0.64
+      ],
+      "prob_src": "crowd",
+      "value": [
+       1.0,
+       1.0,
+       1.0
+      ]
      }
     ],
     "odds_at": null,
-    "opens_at": null,
-    "percentages_at": null,
+    "opens_at": "2026-12-20T07:00:00Z",
+    "percentages_at": "2026-12-20T08:49:46Z",
     "program_no": 376,
     "season": "2026-2027",
     "status": "open",
@@ -512,8 +692,129 @@
     "by_ext": {}
    },
    "pct": {
-    "at": "2026-12-19T13:38:45Z",
-    "by_ext": {}
+    "at": "2026-12-20T08:49:46Z",
+    "by_ext": {
+     "3407042": [
+      [
+       8.0,
+       19.0,
+       73.0
+      ],
+      1
+     ],
+     "3407043": [
+      [
+       92.1,
+       5.9,
+       2.0
+      ],
+      1
+     ],
+     "3407046": [
+      [
+       13.0,
+       22.0,
+       65.0
+      ],
+      1
+     ],
+     "3407301": [
+      [
+       9.1,
+       15.2,
+       75.8
+      ],
+      1
+     ],
+     "3407302": [
+      [
+       73.0,
+       22.0,
+       5.0
+      ],
+      1
+     ],
+     "3407303": [
+      [
+       68.0,
+       23.0,
+       9.0
+      ],
+      1
+     ],
+     "3407304": [
+      [
+       11.0,
+       17.0,
+       72.0
+      ],
+      1
+     ],
+     "3407305": [
+      [
+       9.9,
+       38.6,
+       51.5
+      ],
+      1
+     ],
+     "3407306": [
+      [
+       64.0,
+       28.0,
+       8.0
+      ],
+      1
+     ],
+     "3407307": [
+      [
+       8.0,
+       18.0,
+       74.0
+      ],
+      1
+     ],
+     "3409857": [
+      [
+       18.0,
+       18.0,
+       64.0
+      ],
+      1
+     ],
+     "3409858": [
+      [
+       85.9,
+       7.1,
+       7.1
+      ],
+      1
+     ],
+     "3409993": [
+      [
+       55.0,
+       32.0,
+       13.0
+      ],
+      1
+     ],
+     "3409994": [
+      [
+       3.0,
+       4.0,
+       93.0
+      ],
+      1
+     ],
+     "3409995": [
+      [
+       3.0,
+       4.0,
+       93.0
+      ],
+      1
+     ]
+    }
    },
    "round_id": 1552
   }
