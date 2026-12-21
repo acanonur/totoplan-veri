@@ -19,8 +19,9 @@ gerekmez. Testler ağa çıkmaz.
 
 | Yol | Ne |
 |---|---|
-| `run.py` | Giriş noktası. |
-| `totoplan_data/` | Kod: `sources/` (operatör, oyun yüzdeleri, oranlar), `teammap.py`, `build.py`, `schedule.py`, `state.py`, `validate.py`, `http.py`. |
+| `run.py` | Giriş noktası (`bulten.json`). |
+| `run_results.py` | Skor ve sonuç adımının giriş noktası (`results.json`). |
+| `totoplan_data/` | Kod: `sources/` (operatör, oyun yüzdeleri, oranlar, canlı skor), `teammap.py`, `build.py`, `schedule.py`, `state.py`, `validate.py`, `http.py`, `results*.py`. |
 | `team_map.json` | Takım adı eşleştirme listesi (elle bakılır). |
 | `github/workflows/bulten.yml` | GitHub Actions şablonu (`.github/workflows/` altına taşınacak). |
 | `cloudflare/` | İsteğe bağlı: tam zamanında tetikleyen ücretsiz Cloudflare Worker. |
@@ -54,9 +55,72 @@ gerekmez. Testler ağa çıkmaz.
 Maliyet: herkese açık depoda GitHub Actions ve Pages ücretsizdir. Cloudflare
 Worker ücretsiz katmanda çalışır.
 
+### `results.json`: skorlar ve 1-0-2 sonuçları
+
+Aynı iş akışındaki ikinci adım (`Build results.json`, `run_results.py`)
+`https://acanonur.github.io/totoplan-veri/v1/results.json` dosyasını yayınlar.
+Bu adım bülteni etkilemez: hata verirse bülten yine yayınlanır
+(`continue-on-error`). `data/state.json` dosyasını yalnızca okur.
+
+* Kesin işareti (1-0-2) yalnızca **resmî operatör** (Spor Toto) belirler
+  (`official: true`). Canlı skor ve geçici maç sonu Bilyoner'in canlı skor
+  adresinden gelir (`official: false`); operatör farklı derse operatörünki geçerlidir.
+* Durumlar: `NS` başlamadı, `LIVE` canlı, `FT` bitti. Dakika yazılmaz.
+* Kapanışı 35 günden yeni programlar tutulur (en çok 12). Sınır 256 KB.
+* Kaynak ancak gerekince sorulur: maç başlamadan 5 dakika önceye kadar hiç istek
+  yoktur (iki istisna: maç numaraları henüz bilinmeyen program için operatör sorulur;
+  biten program, 48 saat boyunca her çift UTC saatte bir kez yeniden sorulur).
+  Çalıştırma başına en çok 4 canlı skor ve 6 operatör isteği.
+* Dosya yalnızca içerik değişince yazılır; maç oynanırken `generated_at` en az
+  30 dakikada bir yenilenir (canlı skor kaynağı yanıt vermiyorsa yenilenmez).
+  `--force` (elle çalıştırma) her zaman yayınlar.
+* Uzatma ya da penaltı olabilen maçlarda (kupa, eleme, play-off, UEFA) geçici sonuç
+  yayınlanmaz: maç, operatör işareti verene kadar `LIVE` kalır.
+* Operatörün işareti, noter çekilişi değilse, başlamadan 100 dakika geçmeden kabul edilmez.
+* Geçersiz bir belge asla yazılmaz (çıkış kodu 2), eski dosya kalır.
+
+Şema (sürüm 1). Uygulama tanımadığı alanları yok sayar; dosyada olmayan program
+"henüz sonuç yok" demektir.
+
+```json
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-26T17:35:12Z",
+  "live_windows": [{"from": "2026-12-26T12:25:00Z", "to": "2026-12-26T20:00:00Z"}],
+  "programs": [
+    {"program_no": 376, "season": "2026-2027", "week": 24,
+     "closes_at": "2026-12-26T12:25:00Z", "state": "running", "round_id": 1552,
+     "matches": [
+       {"no": 1, "home": "…", "away": "…", "kickoff": "2026-12-26T12:30:00Z",
+        "status": "FT", "home_goals": 1, "away_goals": 0, "result": "1",
+        "official": false, "postponed": false, "drawn": false, "extra_time": false,
+        "changed_at": "2026-12-26T14:20:00Z"}
+     ]}
+  ]
+}
+```
+
+| Alan | Anlamı |
+|---|---|
+| `state` | `upcoming` (hiçbir maç başlamadı), `running`, `final` (15 maçın hepsi resmî). |
+| `matches` | Her programda tam 15 maç, `no` 1..15. Programlar `closes_at`'e göre yeniden eskiye. |
+| `round_id` | Operatörün tur numarası (varsa); durum dosyası kaybolursa operatörü sormaya yeter. |
+| `home_goals`, `away_goals` | 90 dakikanın skoru. İkisi birlikte sayı ya da `null`. |
+| `result` | `"1"` ev sahibi, `"0"` beraberlik, `"2"` deplasman; yalnız `FT` iken. |
+| `drawn` | İşaret noter çekilişiyle belirlendi; skor yok. |
+| `postponed` | Ertelendi, yarıda kaldı ya da iptal edildi, henüz karar yok (`NS`). |
+| `extra_time` | Normal süre bitti, oyun sürüyor (kupa); skor 90 dakikadan kalır (bilinmiyorsa `null`), operatör karar verir. |
+| `changed_at` | Durum, skor ya da işaretin son değiştiği an; hiç olmadıysa `null`. |
+| `live_windows` | Maç oynanması beklenen aralıklar (başlama − 5 dk .. + 3 saat); Cloudflare Worker kullanır. |
+
+Operatör bir işareti skorsuz ve çekiliş işareti olmadan verirse (görülmedi) maç
+yine `FT`, `official` olur ve skor `null` kalır.
+
 ### Çalışma sıklığı
 
-Cron her 15 dakikada uyanır; **kod** işin yapılıp yapılmayacağına karar verir:
+GitHub cron'u her 15 dakikada uyanır; **kod** bültende işin yapılıp yapılmayacağına karar verir
+(sonuç adımı her çalıştırmada çalışır ve gerekmiyorsa istek göndermez). Site, `results.json`
+değiştiğinde de (ya da son yayın başarısız olduğu için eski kaldıysa) commit edilip yayınlanır:
 
 * Kapanışa 36 saat kala ile kapanıştan 3 saat sonra arası: 15 dakikada bir.
 * Diğer zamanlar: 2 saatte bir.
@@ -88,21 +152,37 @@ dakika, en çok 10 saat oldu. Bu sorun olursa:
 
 `wrangler` yerine Cloudflare panelinden de kurulabilir: `worker.js` içeriğiyle bir
 Worker oluşturun; **Settings → Variables and Secrets** altında `GITHUB_REPO` ve
-`BULTEN_URL` (metin) ile `GITHUB_TOKEN` (gizli) ekleyin; **Settings → Trigger Events**
-altında `*/15 * * * *` zamanlamasını ekleyin.
+`BULTEN_URL` (metin) ile `GITHUB_TOKEN` (gizli) ekleyin; **Settings → Triggers**
+(panelde “Trigger Events” adıyla da görünebilir) altında `*/5 * * * *` zamanlamasını ekleyin.
 
-Worker her 15 dakikada yayınlanmış `bulten.json` dosyasını okur, aynı kurala göre
-tetik gerekip gerekmediğine bakar ve gerekiyorsa `bulten.yml` iş akışını
-`workflow_dispatch` ile `force=false` olarak başlatır; işi yine `run.py`'nin kapısı
-belirler. Token eksik ya da geçersizse çalıştırma Cloudflare panelinde hata olarak
+Worker her 5 dakikada yayınlanmış `bulten.json` ve `results.json` dosyalarını okur
+ve gerekiyorsa `bulten.yml` iş akışını `workflow_dispatch` ile `force=false` olarak
+başlatır; bültende işi yine `run.py`'nin kapısı belirler. `results.json` içindeki bir
+canlı aralıkta her 5 dakikada tetik gönderir; onun dışında eski kurallar geçerlidir
+(15 dakika / 2 saat / her gün 07:00 UTC). `results.json` adresi `BULTEN_URL` ile aynı
+klasördür (gerekirse `RESULTS_URL` değişkeni); okunamazsa canlı tetik gönderilmez. Token eksik ya da geçersizse çalıştırma Cloudflare panelinde hata olarak
 görünür. GitHub'ın kendi zamanlayıcısı yedek olarak çalışmaya devam eder. Bu adım
 **zorunlu değildir**.
+
+**Daha önce kurulmuş Worker'ı güncellemek** (panelden): Worker'ı açın → kodu düzenleyin,
+yeni `worker.js` içeriğini yapıştırın → **Deploy** → **Settings → Triggers** altında
+zamanlamayı `*/5 * * * *` yapın. Yeni değişken gerekmez. (`wrangler` ile:
+`cd cloudflare && npx wrangler deploy`.) Güncellemezseniz eski Worker kapanıştan
+3 saat sonrasına kadar 15 dakikada bir, sonrasında 2 saatte bir tetikler; yani maçlar
+sırasında `results.json` çoğunlukla 2 saatte bir (artı GitHub'ın kendi zamanlayıcısı)
+yenilenir. Yeni kod yapıştırılıp cron `*/15` kalırsa canlı maçlarda 15 dakikada bir
+tetik gider.
+
+Veri deposu kodun kendi kopyasını kullanır: `run_results.py`, `totoplan_data/`,
+`cloudflare/`, `tests/`, `README.md`, `SOURCES.md` ve iş akışı
+(`.github/workflows/bulten.yml`) oraya da kopyalanmalıdır.
 
 ### Yerel çalıştırma ve test
 
 ```
 python3 -m unittest -v                                   # testler (ağ yok)
 python3 -I run.py --force --state /tmp/s.json --out /tmp/site --archive /tmp/a
+python3 -I run_results.py --state /tmp/s.json --out /tmp/site
 ```
 
 ### Riskler
@@ -111,9 +191,12 @@ python3 -I run.py --force --state /tmp/s.json --out /tmp/site --archive /tmp/a
   yapılır, **uygulama güncellemesi gerekmez**. Bir kaynak çökerse uyarı verilir,
   diğerleri sürer. Operatör API'si çökerse ve eski dosya yoksa çalıştırma
   hata verir; eski dosya varsa o kalır.
-* Sitelerin kullanım şartlarına saygı gösterin. İstekler düşük sıklıktadır
-  (host başına günde en çok yaklaşık 100).
-* Bahisçi veya bayi adı uygulamada ve `bulten.json` içinde yoktur.
+* Sitelerin kullanım şartlarına saygı gösterin. İstekler düşük sıklıktadır: bülten
+  için her bayi adresine günde en çok yaklaşık 100, Bilyoner ve operatöre yaklaşık
+  200; maç günlerinde sonuç adımı canlı skor
+  adresine ve operatöre ayrıca yaklaşık yüz-iki yüz istek ekler. iddaa.com üyelik
+  sözleşmesi otomatik programları yasaklar (bkz. `SOURCES.md`, bölüm 5).
+* Bahisçi veya bayi adı uygulamada, `bulten.json` ve `results.json` içinde yoktur.
 * Üretilen yüzdeler tek bir havuzun değil, kaynakların hacme göre ağırlıklı ortalamasıdır.
   Ağırlıklar sabittir ve yaklaşık bir tahmindir, çünkü kaynaklar oynanma sayısı değil
   yalnızca yüzde yayımlar (ayrıntılar `SOURCES.md` dosyasında).
@@ -148,8 +231,9 @@ network.
 
 | Path | What |
 |---|---|
-| `run.py` | Entry point (works with `python3 -I`). |
-| `totoplan_data/` | Code: `sources/` (operator, play percentages, odds), `teammap.py`, `build.py`, `schedule.py`, `state.py`, `validate.py`, `http.py`. |
+| `run.py` | Entry point for `bulten.json` (works with `python3 -I`). |
+| `run_results.py` | Entry point for `results.json` (works with `python3 -I`). |
+| `totoplan_data/` | Code: `sources/` (operator, play percentages, odds, live scores), `teammap.py`, `build.py`, `schedule.py`, `state.py`, `validate.py`, `http.py`, `results*.py`. |
 | `team_map.json` | Hand-kept team name map. |
 | `github/workflows/bulten.yml` | GitHub Actions template (move to `.github/workflows/`). |
 | `cloudflare/` | Optional free Worker that triggers on time. |
@@ -176,16 +260,64 @@ network.
 Cost: free on a public repo (Actions and Pages). The Cloudflare Worker fits the
 free tier.
 
+### `results.json`: scores and 1-0-2 signs
+
+A second step of the same workflow job (`Build results.json`, `run_results.py`)
+publishes `https://acanonur.github.io/totoplan-veri/v1/results.json`. It cannot stop
+the bulletin (`continue-on-error`), and it only reads `data/state.json`.
+
+* Only the **official operator** (Spor Toto) decides a final sign (`official: true`).
+  Running scores and a provisional end come from Bilyoner's live-score endpoint
+  (`official: false`); where the operator says otherwise, the operator wins.
+* Status: `NS` not started, `LIVE`, `FT` finished. There is no minute.
+* Programmes that closed less than 35 days ago are kept, at most 12; cap 256 KB.
+* A source is asked only when needed: nothing before 5 minutes ahead of a kick-off
+  (two exceptions: the operator is asked for a programme whose match ids are not known
+  yet, and again for a finished one, once per even UTC hour for 48 h). At most 4 live-score and 6 operator requests per run.
+* The file is written only when its content changes; while matches run,
+  `generated_at` is refreshed at least every 30 minutes (not while the live-score
+  source is not answering). `--force` (a manual run) always publishes.
+* Where extra time or penalties are possible (cup, knock-out, play-off, UEFA) there is
+  no provisional result: the match stays `LIVE` until the operator gives the sign.
+* An operator sign is not accepted before 100 minutes after kick-off unless it was
+  drawn by notary.
+* An invalid document is never written (exit code 2); the old file stays.
+
+Schema version 1. An app ignores unknown fields; a programme missing from the file
+means "no results yet".
+
+| Field | Meaning |
+|---|---|
+| `schema_version`, `generated_at` | 1; UTC time the file was written. |
+| `live_windows[]` | `{from, to}` in UTC, when a match is expected (kick-off − 5 min .. + 3 h), merged, at most 40. The Cloudflare Worker uses them. |
+| `programs[]` | `program_no`, `season`, `week`, `closes_at`, `state`, `matches`; newest close first. |
+| `round_id` | The operator's round number (when known); enough to ask the operator if the state is lost. |
+| `state` | `upcoming` (no match started), `running`, `final` (all 15 official). |
+| `matches[15]` | `no` 1..15 in programme order, `home`, `away`, `kickoff` (UTC). |
+| `status` | `NS`, `LIVE` or `FT`. |
+| `home_goals`, `away_goals` | The score of the 90 minutes; both numbers or both `null`. |
+| `result` | `"1"`, `"0"` (draw), `"2"`; only with `FT`, else `null`. |
+| `official` | The operator gave the sign. |
+| `drawn` | The sign was drawn by notary; there is no score. |
+| `postponed` | Postponed, interrupted or cancelled and not decided yet (status `NS`). |
+| `extra_time` | Normal time is over and play goes on; the score stays that of the 90 minutes (`null` when unknown) and only the operator decides. |
+| `changed_at` | When status, score or sign last changed, else `null`. |
+
+If the operator ever gives a sign with neither a score nor the draw flag (not seen),
+the match is still `FT` and `official`, with `null` goals.
+
 ### When does a run do work?
 
-Cron wakes up every 15 minutes; the **code** decides:
+GitHub's cron wakes up every 15 minutes; the **code** decides what the bulletin does
+(the results step runs every time and sends nothing when nothing is due):
 
 * From 36 h before a close until 3 h after it: every 15 minutes.
 * Otherwise every 2 hours.
 * Once a day at 07:07 UTC (10:07 Turkey time, when the new programme opens).
 
 The site is deployed when the content hash (without `generated_at`) changed, or
-when the last deploy is more than 6 h old (heartbeat); a manual run with `force` always deploys.
+when the last deploy is more than 6 h old (heartbeat), or when `results.json` changed (or differs
+from the last one that was deployed); a manual run with `force` always deploys.
 Only a published change is
 committed (`site/`, `data/archive/` and `data/state.json`); thanks to the heartbeat
 that is at least one commit every 6 hours, which should keep GitHub from disabling
@@ -210,19 +342,40 @@ write** (`workflow_dispatch` needs it; it cannot change files in the repo), run
 `npx wrangler secret put GITHUB_TOKEN`, then `cd cloudflare && npx wrangler deploy`.
 The Cloudflare dashboard works too: create a Worker from `worker.js`, add
 `GITHUB_REPO` and `BULTEN_URL` (text) and `GITHUB_TOKEN` (secret) under
-**Settings → Variables and Secrets**, and the schedule `*/15 * * * *` under
-**Settings → Trigger Events**. Every 15 minutes the Worker reads the published
-`bulten.json`, applies the same rule and, if a tick is due, starts `bulten.yml`
-with `workflow_dispatch` and `force=false`, so `run.py`'s gate still decides. A
+**Settings → Variables and Secrets**, and the schedule `*/5 * * * *` under
+**Settings → Triggers** (the dashboard may label it “Trigger Events”). Every 5 minutes the Worker reads the published
+`bulten.json` and `results.json` and, if a tick is due, starts `bulten.yml`
+with `workflow_dispatch` and `force=false`, so `run.py`'s gate still decides for the
+bulletin. Inside a live window of `results.json` every 5-minute tick is due;
+otherwise the old rules apply (15 minutes / 2 hours / daily 07:00 UTC).
+`results.json` is read from the folder of `BULTEN_URL` (optional `RESULTS_URL`
+overrides); if it cannot be read, no live ticks are sent. A
 missing or rejected token shows as a failed run in the Cloudflare dashboard.
 GitHub's own schedule stays on as a fallback. This step is **optional**.
+
+**Updating a Worker that is already set up** (dashboard): open the Worker, edit the
+code, paste the new `worker.js`, **Deploy**, then **Settings → Triggers** and set the
+cron to `*/5 * * * *`. No new variable is needed. (With wrangler:
+`cd cloudflare && npx wrangler deploy`.) Without the update the old Worker ticks every
+15 minutes until 3 h after a close and then every 2 hours, so during most matches
+`results.json` is refreshed about every 2 hours (plus GitHub's own schedule). With the
+new code but a cron left at `*/15`, live matches get a tick every 15 minutes.
+
+The data repo runs its own copy of the code: copy `run_results.py`, `totoplan_data/`,
+`cloudflare/`, `tests/`, `README.md`, `SOURCES.md` and the workflow
+(`.github/workflows/bulten.yml`) there too.
 
 ### Run and test locally
 
 ```
 python3 -m unittest -v
 python3 -I run.py --force --state /tmp/s.json --out /tmp/site --archive /tmp/a
+python3 -I run_results.py --state /tmp/s.json --out /tmp/site
 ```
+
+`run_results.py` also takes `--now <ISO UTC>` and `--max-requests-per-host N`. Its
+exit codes: 0 ok (changed or not, also when a source failed: a warning, old values
+kept), 2 invalid document.
 
 Exit codes of `run.py`: 0 ok (changed or not), 1 the operator API failed and
 there is no previous file, 2 the built document was invalid (the old one stays).
@@ -232,9 +385,12 @@ there is no previous file, 2 the built document was invalid (the old one stays).
 * The sources are unofficial endpoints and may change. Fix them here; no app
   update is needed. One failing source is a warning. If the operator API fails,
   the old file stays; with no old file the run fails.
-* Respect the sites' terms. Requests are low-rate (at most about 100 a day per
-  host; up to about 96 runs a day in the hot period, each with a few calls per host).
-* No dealer or bookmaker name appears in the app or in `bulten.json`.
+* Respect the sites' terms. Requests are low-rate: for the bulletin at most about 100
+  a day for each dealer host and about 200 for Bilyoner and the operator; on match days the results step adds roughly one to two hundred
+  each to the live-score endpoint and the operator. The iddaa.com membership contract
+  forbids automated programs (see `SOURCES.md`, section 5).
+* No dealer or bookmaker name appears in the app, in `bulten.json` or in
+  `results.json`.
 * Play percentages are a volume-weighted mean of the sources that answered (fixed
   weights, an approximate estimate because no source publishes play counts; see
   `SOURCES.md`), not a pool-wide figure.

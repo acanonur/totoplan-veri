@@ -29,9 +29,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     outputs:
-      changed: ${{ steps.run.outputs.changed }}
+      changed: ${{ steps.pub.outputs.changed }}
     steps:
+      # The branch tip, not the commit that triggered the run: ticks come often, and a run that waited in
+      # the queue must start from what the run before it committed (or its push fails on a conflict).
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
 
       - uses: actions/setup-python@v5
         with:
@@ -40,11 +44,13 @@ jobs:
       # The gate state in data/state.json (last run, last odds, result retries) changes on almost every
       # run. It lives in the Actions cache, so a run that publishes nothing makes no commit. If the cache
       # is gone, the copy in git (saved with the last published change) is used and the next run simply
-      # does a full fetch.
+      # does a full fetch. gate/results.sha256 notes which results.json the last successful deploy had.
       - name: Restore the gate state
         uses: actions/cache/restore@v4
         with:
-          path: data/state.json
+          path: |
+            data/state.json
+            gate/results.sha256
           key: bulten-state-${{ github.run_id }}
           restore-keys: bulten-state-
 
@@ -58,42 +64,76 @@ jobs:
           FORCE: ${{ github.event_name == 'workflow_dispatch' && (inputs.force == true || inputs.force == 'true') && '--force' || '' }}
         run: python3 run.py --state data/state.json --out site --archive data/archive $FORCE
 
+      # Scores and 1-0-2 signs -> site/v1/results.json (run_results.py reads the state, never writes it).
+      # A failure here never stops the bulletin.
+      - name: Build results.json
+        id: results
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && (inputs.force == true || inputs.force == 'true') && '--force' || '' }}
+        # exec: the signal at the time limit must reach python, or it may still write during the commit.
+        run: exec python3 run_results.py --state data/state.json --out site $FORCE
+
+      # One answer for both files: there is one commit and one deploy. A results.json that is in git but
+      # was never deployed (failed deploy) also counts, because the results step cannot see that.
+      - name: Anything to publish?
+        id: pub
+        env:
+          BULLETIN: ${{ steps.run.outputs.changed }}
+          RESULTS: ${{ steps.results.outputs.changed }}
+        run: |
+          if [ "$BULLETIN" = "true" ] || [ "$RESULTS" = "true" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          elif [ -f site/v1/results.json ] && [ "$(sha256sum < site/v1/results.json)" != "$(cat gate/results.sha256 2>/dev/null)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
       # Nothing to publish: cache the state at once. A published change caches it only after the push and
       # the Pages deploy succeeded (deploy job), so a failed push or deploy leaves the previous state and
-      # the next tick publishes again.
+      # the next tick publishes again. While deploys keep failing the gate times therefore stand still and
+      # every tick does the full bulletin work; that is accepted, and it heals the outage soonest.
       - name: Save the gate state
-        if: steps.run.outputs.changed != 'true'
+        if: steps.pub.outputs.changed != 'true'
         uses: actions/cache/save@v4
         with:
-          path: data/state.json
+          path: |
+            data/state.json
+            gate/results.sha256
           key: bulten-state-${{ github.run_id }}-${{ github.run_attempt }}
 
       # Only a published change is committed: the site, the archive and the state. The 6 h heartbeat
       # publishes at least every 6 hours, so the repository is never idle for the 60 days after which
       # GitHub switches off scheduled workflows in a public repository.
       - name: Commit data and site
-        if: steps.run.outputs.changed == 'true'
+        if: steps.pub.outputs.changed == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Not committed: cached with the state, and only once the deploy has succeeded.
+          if [ -f site/v1/results.json ]; then mkdir -p gate; sha256sum < site/v1/results.json > gate/results.sha256; fi
           git add data site
           git diff --cached --quiet || git commit -m "bulten: update $(date -u +%Y-%m-%dT%H:%MZ)"
           for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep $((i*5)); done; exit 1
 
       - uses: actions/configure-pages@v5
-        if: steps.run.outputs.changed == 'true'
+        if: steps.pub.outputs.changed == 'true'
 
       - uses: actions/upload-pages-artifact@v3
-        if: steps.run.outputs.changed == 'true'
+        if: steps.pub.outputs.changed == 'true'
         with:
           path: site
 
       - name: Keep the gate state for the deploy job
-        if: steps.run.outputs.changed == 'true'
+        if: steps.pub.outputs.changed == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: gate-state
-          path: data/state.json
+          path: |
+            data/state.json
+            gate/results.sha256
 
   deploy:
     needs: build
@@ -111,12 +151,14 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: gate-state
-          path: data
+          path: .
 
       - name: Save the gate state after a successful deploy
         uses: actions/cache/save@v4
         with:
-          path: data/state.json
+          path: |
+            data/state.json
+            gate/results.sha256
           key: bulten-state-${{ github.run_id }}-${{ github.run_attempt }}
 
   # GitHub switches off scheduled workflows in a public repository after 60 days without activity.

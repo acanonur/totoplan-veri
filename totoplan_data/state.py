@@ -6,7 +6,7 @@ Layout (all times UTC ISO with Z):
   years / years_at          season list cache (refreshed once a day)
   offset {year: n}          gameCycleNo - operator number, last-resort mapping
   closes [iso, ...]         closing times of the published bulletins (gating)
-  programs {program_no: {round_id, closes_at, pct, odds, bulletin}}
+  programs {program_no: {round_id, closes_at, ext, pct, odds, bulletin}}
   results {round_id: {tiers, close}}   operator results, kept for the chain
 """
 

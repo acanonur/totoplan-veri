@@ -68,6 +68,9 @@ class OpMatch:
     tournament_id: Optional[int]
     result: Optional[int]  # fullTimeWin 1/0/2 or None
     logo_program_no: Optional[int] = None
+    home_goals: Optional[int] = None  # after 90 minutes (score.homeRegular)
+    away_goals: Optional[int] = None
+    drawn: bool = False  # noterWin 1: the sign was drawn by notary, not played
 
     @property
     def kickoff(self):
@@ -147,24 +150,53 @@ def agreed_program_no(matches):
     return nums.pop() if len(nums) == 1 else None
 
 
-def parse_matches(payload, warnings=None):
-    """List of OpMatch in programme order (1..n). Keeps the array order."""
+def _goals(value):
+    """A goal count, or None. A missing score is never 0."""
+    ok = isinstance(value, int) and not isinstance(value, bool) and value >= 0
+    return value if ok else None
+
+
+def parse_matches(payload, warnings=None, lenient=False):
+    """List of OpMatch in programme order (1..n). Keeps the array order.
+
+    lenient (results step only): a match with a null id or team or an unreadable
+    date is kept (id 0, name "", kickoff_local None) and does not fail the round.
+    """
     obj = unwrap(payload) or []
     out = []
     for i, item in enumerate(obj, start=1):
         m = item.get("match") or {}
+        score = m.get("score")
+        score = score if isinstance(score, dict) else {}
         try:
+            if lenient:
+                ext_id = m.get("externalMatchId")
+                ext_id = ext_id if isinstance(ext_id, int) else 0
+                home, away = (str((m.get(k) or {}).get("name") or "").strip()
+                              for k in ("homeTeam", "awayTeam"))
+                try:
+                    kickoff = parse_local(m.get("date"))
+                except (TypeError, ValueError, AttributeError):
+                    kickoff = None
+            else:
+                ext_id = int(m["externalMatchId"])
+                home = str(m["homeTeam"]["name"]).strip()
+                away = str(m["awayTeam"]["name"]).strip()
+                kickoff = parse_local(m["date"])
             out.append(OpMatch(
                 no=i,
-                ext_id=int(m["externalMatchId"]),
-                home=str(m["homeTeam"]["name"]).strip(),
-                away=str(m["awayTeam"]["name"]).strip(),
-                kickoff_local=parse_local(m["date"]),
+                ext_id=ext_id,
+                home=home,
+                away=away,
+                kickoff_local=kickoff,
                 tournament_id=m.get("tournamentId"),
                 result=m.get("fullTimeWin"),
                 logo_program_no=program_no_from_logo(item.get("homeTeamLogoUrl")),
+                home_goals=_goals(score.get("homeRegular")),
+                away_goals=_goals(score.get("awayRegular")),
+                drawn=m.get("noterWin") == 1,
             ))
-        except (KeyError, TypeError, ValueError):
+        except (KeyError, TypeError, ValueError, AttributeError):
             raise OperatorError("match %d has missing fields" % i)
     ids = [it.get("id") for it in obj]
     if warnings is not None and obj and all(isinstance(x, int) and x > 0 for x in ids):
@@ -212,8 +244,8 @@ def fetch_rounds(client, year):
     return parse_rounds(client.get_json(URL_ROUNDS % year), year)
 
 
-def fetch_matches(client, round_id, warnings=None):
-    return parse_matches(client.get_json(URL_MATCHES % round_id), warnings)
+def fetch_matches(client, round_id, warnings=None, lenient=False):
+    return parse_matches(client.get_json(URL_MATCHES % round_id), warnings, lenient)
 
 
 def fetch_result(client, round_id):

@@ -2,16 +2,22 @@
 
 Checked on 17 Dec 2026 from a US IP. All requests are plain `GET`, no login, no
 cookie, no key. These are public but **undocumented** endpoints. They can change
-without notice. No terms of use were found that allow or forbid reuse, so keep
-the request rate low (see "Request budget") and re-check the terms before you
-go to a wide launch.
+without notice. **Terms:** iddaa.com's membership contract, clause 5.2.10, forbids
+automated programs, robots, crawlers, data mining and copying or publishing the
+content without permission (clause 8.8 asks for written permission). The agreements
+of Nesine, Bilyoner and Misli that were read say nothing on robots or automated
+software, but their clause 8.8 also forbids using the dealer's material without
+written permission and publishing it on public web pages. All are written for
+members. See section 5. Keep the request rate low (see "Request budget") and
+re-check the terms before you go to a wide launch.
 
 Every request sends `User-Agent: TotoPlanData/1.0 (+https://github.com/<owner>/totoplan-veri)`
-and `Accept: application/json`, with a 15 s timeout and a size cap. Nothing is
-ever sent with POST. The code asks each URL at most once per run.
+and `Accept: application/json`, with a 15 s timeout (10 s in the results step) and a
+size cap. Nothing is ever sent with POST. Each of the two scripts asks a URL at most
+once per run; in a manual run both may ask the operator's match list, so twice.
 
 Dealer and bookmaker names stay in this folder. They never appear in
-`bulten.json`, in the app, or in any text the app shows.
+`bulten.json`, `results.json`, in the app, or in any text the app shows.
 
 ## 1. Operator programme: `https://webapi.sportoto.gov.tr`
 
@@ -47,6 +53,48 @@ Facts used:
   15-tier amount of a round with no 15 winner is exactly its own 45 % share plus
   the carryover that came in. The test suite checks our chain against these
   figures (P18, P20, P21).
+
+### Result fields (used by `results.json`)
+
+From `GetGameMatches`, per `object[i].match` (match i+1 of the programme):
+
+| Field | Use |
+|---|---|
+| `fullTimeWin` | The sign: 1, 0 (draw) or 2; `null` = not known. 0 is a value, so test for `null`. Not believed earlier than 100 min after kick-off unless `noterWin` is 1. |
+| `noterWin` | 1 = the sign was drawn by notary (postponed or cancelled match); the scores are then null. |
+| `score.homeRegular`, `score.awayRegular` | Goals of the 90 minutes. A missing score is unknown, never 0. |
+| `date` | Kick-off; a moved match follows this. |
+| `externalMatchId` | Join key with the live source. 0 or a repeated id counts as unknown. |
+
+The top-level `status` and `current` are not used. No running score or minute was
+seen on this API. How soon after full time the sign appears has not been measured.
+
+### Live scores (`results.json` only)
+
+`GET https://apingw.bilyoner.com/mobile/live-score/event/v2/soccer?date=YYYY-MM-DD`
+(checked 21 Dec 2026; the date is the Turkish calendar day of the kick-off; same
+host as the play percentages). `competitions[].events[]`:
+
+| Field | Use |
+|---|---|
+| `sbsEventId` | = `externalMatchId`; used only when a team name fits and home and away are not swapped. Without an id: equal kick-off and a shared team word on both sides, unique best match. |
+| `competitions[].title` | A cup, knock-out, play-off or UEFA title (or none) means extra time is possible. |
+| `homeTeam`, `awayTeam` | Only to check the join. |
+| `matchStatus.type` | `FIXTURE`, `PLAYING`, `PLAYED`, `POSTPONED`, `SUSPENDED` were seen; an unknown type is only reported. |
+| `matchStatus.display` | `47'`, `90+`, `MS` (finished), `ERT`, `YK`. A leading minute above 90 (also `105+`), or a text naming extra time or penalties, means normal time is over. What the source shows during extra time has not been observed. |
+| `currentScore.home`, `.away` | Only integers count; missing is unknown. |
+| `matchDate` | Turkey local time; only compared and logged. |
+
+A match decided in extra time or on penalties **also ends as `PLAYED` / `MS`**, and
+`currentScore` is then the score after extra time or the shoot-out, not that of the
+90 minutes. So a finished match is taken as provisional `FT` only with display `MS`,
+both scores, a competition that cannot have extra time, no sign of extra time before,
+and not after it was still `LIVE` 130 minutes after kick-off (and not before 85
+minutes after it). Otherwise it stays `LIVE` until the operator gives the sign, which
+in every case replaces the provisional one. Observed traps: a match that stayed
+`PLAYING` `90+` for two days, so `LIVE` can be stale until the operator decides;
+`isLive` is 1 also for finished and postponed matches and is not used.
+iddaa's live results are **not** used (section 5).
 
 ## 2. Play percentages (the "public" side of the value model)
 
@@ -160,8 +208,18 @@ and the app shows no probability.
 Per run, only when the gate says work is due (15 min near a close, otherwise
 2 h): operator rounds 1 + matches 1 per open round + results only for rounds not
 yet in the state; seasons once a day; dealers 4 (+1 Bilyoner ratio); odds 1 every
-3 h. In the busy window that is about 100 requests a day per host, as designed.
+3 h. In the busy window that is up to about 100 requests a day for each dealer host and
+about 200 for Bilyoner and for the operator (two URLs per run).
 The very first run also asks for the last 13 results (one time).
+
+The results step (`run_results.py`) comes on top, at most 4 live-score and 6
+operator requests per run (usually one of each): the live source while a
+started match is not finished (or finished provisionally, until 6 h after
+kick-off), the operator from 105 min after a kick-off until the sign is there. With
+a 5-minute tick in the live windows a match day is roughly one to two hundred
+requests to each. A programme whose match ids are not in the state asks the
+operator on every run until it is final; a finished programme is asked again in the
+first quarter of even UTC hours for up to 48 h.
 
 ## 5. Legal notes (not legal advice)
 
@@ -174,3 +232,38 @@ The very first run also asks for the last 13 results (one time).
   on that list. `tests/test_source_hosts.py` pins this.
 * No bookmaker or dealer name is shown in the app.
 * The Odds API forbids redistributing the raw feed. We do not.
+
+**iddaa.com terms.** The "Elektronik Platform Üyelik Sözleşmesi" of iddaa.com,
+clause 5.2.10, lists among the forbidden uses of the platform (from a copy
+saved on 14 Dec 2026): "Elektronik Platform’un üzerinde otomatik
+program, robot, web crawler, örümcek, veri madenciliği (data mining) ve veri
+taraması (data crawling) gibi "screen scraping" yazılımları veya sistemleri
+kullanılması ve bu şekilde Elektronik Platform’da yer alan herhangi bir içeriğin
+tamamının veya bir kısmının izinsiz kopyalanarak, yayınlanması veya
+kullanılması." Clause 8.8 adds that the member will not use or publish the
+platform's content, data included, without the system provider's written
+permission. The contract is written for members.
+
+**The three dealers.** The member or user agreements of Nesine, Bilyoner and Misli
+that were read contain no wording on robots, scripts or automated software. Clause
+8.8 of each (also written for members) keeps all rights in the written and visual
+material on the dealer's game channels and forbids using it without the dealer's
+written permission and copying or publishing it on public web pages. It does not
+name data. Whether play percentages and live scores (Bilyoner) fall under it is not
+settled here; it is the owner's risk, as with iddaa.
+
+The pipeline **still reads iddaa's public pages**: odds (`sportsbookv2.iddaa.com`)
+and play percentages and the programme date list (`sportotov2.iddaa.com`). Whether
+to go on doing so is the owner's risk to decide. What could replace it, as the code
+stands:
+
+* Odds: The Odds API (already supported with `ODDS_API_KEY`; free quota, no TFF
+  1. Lig).
+* Play percentages: Nesine, Bilyoner and Misli are already read; the weights
+  renormalise over the sources that answer.
+* Programme number: the logo URL and the dealers' numbers come before the iddaa
+  date list.
+
+There is no setting that switches iddaa off; removing it is a small code change in
+`sources/odds.py` (`provider_list`) and `sources/dealers.py` (`fetch_active`).
+The live scores for `results.json` do not come from iddaa.

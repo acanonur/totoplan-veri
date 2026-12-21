@@ -1,16 +1,24 @@
 // Optional precise trigger for the bulten workflow (free Cloudflare Worker).
 //
 // GitHub's own cron is best effort (runs can start late or not at all). This
-// worker wakes up every 15 minutes, reads the published bulten.json, decides
-// with the same rule as run.py whether a tick is due, and if so starts the
-// workflow .github/workflows/bulten.yml with workflow_dispatch and
-// force=false, so run.py's own gate still decides what to do. It does not
-// need any state. GitHub's schedule stays on as a fallback.
+// worker wakes up every 5 minutes, reads the published bulten.json and
+// results.json, decides whether a tick is due, and if so starts the workflow
+// .github/workflows/bulten.yml with workflow_dispatch and force=false, so
+// run.py's own gate still decides what the bulletin does. It does not need any
+// state. GitHub's schedule stays on as a fallback.
 //
-// Rule (same as totoplan_data/schedule.py):
-//   - from 36 h before a close until 3 h after it: every 15 minutes
-//   - otherwise every 2 hours (even UTC hours, first quarter)
-//   - once a day at 07:00-07:15 UTC (10:00 Turkey time, new programme)
+// Rule:
+//   - inside a live window of results.json (a match is due): every cron tick
+//   - otherwise only the tick in the first 5 minutes of a quarter hour counts,
+//     with the same rule as totoplan_data/schedule.py:
+//       - from 36 h before a close until 3 h after it: every 15 minutes
+//       - otherwise every 2 hours (even UTC hours, first quarter)
+//       - once a day at 07:00-07:15 UTC (10:00 Turkey time, new programme)
+// A cron that is still */15 keeps working: live matches then get a tick every
+// 15 minutes.
+//
+// results.json is read from the folder of BULTEN_URL; the optional variable
+// RESULTS_URL overrides it. If it cannot be read, no live ticks are sent.
 //
 // Secret: GITHUB_TOKEN (fine-grained PAT, only this repo, repository
 // permission "Actions: Read and write", which workflow_dispatch needs; it
@@ -35,37 +43,66 @@ export function isHot(closesAt, nowMs) {
   return false;
 }
 
-export function tickDue(closesAt, now) {
+export function inWindow(windows, nowMs) {
+  return windows.some((w) => w && nowMs >= Date.parse(w.from) && nowMs <= Date.parse(w.to));
+}
+
+// closesAt is null when bulten.json cannot be read: then every quarter hour is due.
+export function tickDue(closesAt, now, windows = []) {
   const nowMs = now.getTime();
+  if (inWindow(windows, nowMs)) return true;    // live matches: every cron tick
+  if (now.getUTCMinutes() % 15 >= 5) return false;
+  if (closesAt === null) return true;           // run.py gates again
   const h = now.getUTCHours();
   const first15 = now.getUTCMinutes() < 15;
   if (h === 7 && first15) return true;          // daily programme-open run
-  if (isHot(closesAt, nowMs)) return true;      // every cron tick (15 min)
+  if (isHot(closesAt, nowMs)) return true;      // every quarter hour
   return h % 2 === 0 && first15;                // cold: every 2 hours
+}
+
+export function resultsUrl(env) {
+  return env.RESULTS_URL || new URL("results.json", env.BULTEN_URL).toString();
+}
+
+async function readJson(address, nowMs) {
+  // Cache-busting: Pages is behind a CDN that may hold a file for ~10 minutes.
+  const url = new URL(address);
+  url.searchParams.set("t", String(nowMs));
+  const r = await fetch(url.toString(), {
+    headers: { "User-Agent": "TotoPlanTick/1.0", "Cache-Control": "no-cache" },
+    // a file that never answers must not hold back the tick
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!r.ok) throw new Error("status " + r.status);
+  return r.json();
 }
 
 async function readCloses(env, nowMs) {
   try {
-    // Cache-busting: Pages is behind a CDN that may hold a file for ~10 minutes.
-    const url = new URL(env.BULTEN_URL);
-    url.searchParams.set("t", String(nowMs));
-    const r = await fetch(url.toString(), {
-      headers: { "User-Agent": "TotoPlanTick/1.0", "Cache-Control": "no-cache" },
-    });
-    if (!r.ok) return null;
-    const doc = await r.json();
+    const doc = await readJson(env.BULTEN_URL, nowMs);
     return (doc.active_bulletins || []).map((b) => b.closes_at).filter(Boolean);
   } catch (e) {
     return null;
   }
 }
 
+async function readWindows(env, nowMs) {
+  try {
+    const doc = await readJson(resultsUrl(env), nowMs);
+    return Array.isArray(doc.live_windows) ? doc.live_windows : [];
+  } catch (e) {
+    return [];
+  }
+}
+
 export default {
   async scheduled(event, env, ctx) {
     const now = new Date(event.scheduledTime);
-    const closes = await readCloses(env, now.getTime());
-    // If the file cannot be read, send the tick anyway: run.py gates again.
-    if (closes !== null && !tickDue(closes, now)) return;
+    const [closes, windows] = await Promise.all([
+      readCloses(env, now.getTime()),
+      readWindows(env, now.getTime()),
+    ]);
+    if (!tickDue(closes, now, windows)) return;
     if (!env.GITHUB_TOKEN) {
       throw new Error("the secret GITHUB_TOKEN is not set");
     }

@@ -274,6 +274,8 @@ def run_pipeline(*, client, now, state, out_dir, archive_dir, teammap, env=None,
         else:
             prog["carryover"] = carry
         if e["matches"]:
+            # operator match ids in programme order, for the results step (results.py)
+            prog["ext"] = [m.ext_id for m in e["matches"]]
             # percentages: new reading, else the stored ones
             pct_by_ext, stored = {}, (prog.get("pct") or {})
             readings = e.get("readings") or []

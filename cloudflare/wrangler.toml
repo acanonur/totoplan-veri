@@ -6,12 +6,14 @@ compatibility_date = "2026-12-01"
 workers_dev = false
 
 [triggers]
-crons = ["*/15 * * * *"]
+crons = ["*/5 * * * *"]
 
 [vars]
 # Change these to your own repo. The URL must be the published bulten.json.
 GITHUB_REPO = "acanonur/totoplan-veri"
 BULTEN_URL = "https://acanonur.github.io/totoplan-veri/v1/bulten.json"
+# results.json is read from the same folder; only set this when it lives elsewhere.
+# RESULTS_URL = "https://acanonur.github.io/totoplan-veri/v1/results.json"
 
 # The secret GITHUB_TOKEN is NOT stored here (fine-grained token, this repo only,
 # "Actions: Read and write"). Run: npx wrangler secret put GITHUB_TOKEN

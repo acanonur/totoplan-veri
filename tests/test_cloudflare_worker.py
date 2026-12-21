@@ -1,14 +1,20 @@
 """Static checks that the optional Cloudflare Worker (cloudflare/worker.js) fits the pipeline.
 
-The Worker is plain JavaScript and is not run here. These tests read its source and compare it
-with schedule.py and the bulten workflow, so a change on one side cannot silently break the other.
+Most tests read its source and compare it with schedule.py and the bulten workflow, so a change on
+one side cannot silently break the other. The rule functions also run in node (skipped without node).
 """
 
+import json
 import os
 import re
+import shutil
+import subprocess
+import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 
 from totoplan_data import schedule
+from totoplan_data.timeutil import iso_z
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -47,7 +53,9 @@ class WorkerMatchesScheduleTest(unittest.TestCase):
         self.assertEqual(int(m.group(1)), schedule.DAILY_UTC[0])
 
     def test_cron_and_cold_cadence_match_the_intervals(self):
-        self.assertIn('crons = ["*/15 * * * *"]', read("cloudflare", "wrangler.toml"))
+        self.assertIn('crons = ["*/5 * * * *"]', read("cloudflare", "wrangler.toml"))
+        # outside live windows only the first 5 minutes of a quarter hour count: every 15 minutes
+        self.assertIn("if (now.getUTCMinutes() % 15 >= 5) return false;", self.js)
         self.assertEqual(schedule.HOT, 15 * 60)
         self.assertIn("h % 2 === 0 && first15", self.js)
         self.assertEqual(schedule.COLD, 2 * 3600)
@@ -73,6 +81,151 @@ class WorkerStartsTheWorkflowTest(unittest.TestCase):
         toml = read("cloudflare", "wrangler.toml")
         self.assertIn("workers_dev = false", toml)
         self.assertNotIn("async fetch(", read("cloudflare", "worker.js"))
+
+
+NODE = shutil.which("node")
+
+# Runs one snippet against a copy of worker.js (.mjs, so that node reads it as a module).
+PRELUDE = """
+import * as w from "./worker.mjs";
+const input = JSON.parse(process.argv[2]);
+const out = (x) => console.log(JSON.stringify(x));
+"""
+
+# The scheduled handler with a fake fetch: input.files maps a path to a document (null: 404).
+SCHEDULED = """
+const seen = [], posts = [];
+globalThis.fetch = async (url, opts) => {
+  if (opts && opts.method === "POST") { posts.push([url, opts.body]); return { status: 204 }; }
+  const u = new URL(url);
+  seen.push(u.origin + u.pathname);
+  const doc = input.files[u.origin + u.pathname];
+  return doc ? { ok: true, json: async () => doc } : { ok: false, status: 404 };
+};
+const results = [];
+for (const at of input.times) {
+  const before = posts.length;
+  await w.default.scheduled({ scheduledTime: Date.parse(at) }, input.env, {});
+  results.push(posts.length > before);
+}
+out({ sent: results, seen: [...new Set(seen)], bodies: [...new Set(posts.map((p) => p[1]))] });
+"""
+
+# The rule of the Worker before live windows, at its */15 cron (from the old worker.js).
+BASE = datetime(2026, 12, 25, 0, 0, tzinfo=timezone.utc)
+CLOSE = "2026-12-26T12:25:00Z"
+
+
+def old_due(closes, now):
+    first15 = now.minute < 15
+    if now.hour == 7 and first15:
+        return True
+    if schedule.interval_seconds(now, closes) == schedule.HOT:
+        return True
+    return now.hour % 2 == 0 and first15
+
+
+@unittest.skipUnless(NODE, "node is not installed")
+class WorkerRulesRunInNodeTest(unittest.TestCase):
+    def node(self, script, data):
+        with tempfile.TemporaryDirectory() as tmp:
+            shutil.copy(os.path.join(ROOT, "cloudflare", "worker.js"), os.path.join(tmp, "worker.mjs"))
+            with open(os.path.join(tmp, "t.mjs"), "w", encoding="utf-8") as f:
+                f.write(PRELUDE + script)
+            r = subprocess.run([NODE, os.path.join(tmp, "t.mjs"), json.dumps(data)],
+                               capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout)
+
+    def due(self, closes, times, windows=()):
+        return self.node(
+            "out(input.times.map((t) => w.tickDue(input.closes, new Date(t), input.windows)));",
+            {"closes": closes, "windows": list(windows), "times": [iso_z(t) for t in times]})
+
+    def test_old_rules_give_the_same_ticks_at_15_and_5_minute_crons(self):
+        closes = [datetime(2026, 12, 26, 12, 25, tzinfo=timezone.utc)]
+        quarters = [BASE + timedelta(minutes=15 * i) for i in range(4 * 72)]
+        expected = [old_due(closes, t) for t in quarters]
+        self.assertIn(True, expected)
+        self.assertIn(False, expected)
+        self.assertEqual(self.due([CLOSE], quarters), expected)
+        fives = [BASE + timedelta(minutes=5 * i) for i in range(12 * 72)]
+        got = self.due([CLOSE], fives)
+        self.assertEqual(got[::3], expected)
+        self.assertFalse(any(got[1::3]) or any(got[2::3]))
+
+    def test_every_tick_inside_a_live_window_edges_included(self):
+        day = BASE.replace(hour=13)  # cold: no close near
+        window = [{"from": "2026-12-25T13:20:00Z", "to": "2026-12-25T13:40:00Z"}]
+        times = [day + timedelta(minutes=m) for m in (15, 20, 25, 35, 40, 45)]
+        self.assertEqual(self.due([], times, window), [False, True, True, True, True, False])
+        # a cron still at */15 gets its quarter ticks inside the window
+        self.assertEqual(self.due([], [day + timedelta(minutes=30)], window), [True])
+
+    def test_unreadable_bulletin_keeps_the_15_minute_ticks(self):
+        day = BASE.replace(hour=13)
+        times = [day + timedelta(minutes=m) for m in (0, 5, 10, 15)]
+        self.assertEqual(self.due(None, times), [True, False, False, True])
+
+    def test_results_address(self):
+        base = {"BULTEN_URL": "https://example.test/repo/v1/bulten.json"}
+        script = "out([w.resultsUrl(input.a), w.resultsUrl(input.b)]);"
+        got = self.node(script, {"a": base,
+                                 "b": dict(base, RESULTS_URL="https://other.test/r.json")})
+        self.assertEqual(got, ["https://example.test/repo/v1/results.json",
+                               "https://other.test/r.json"])
+
+    def scheduled(self, files, times):
+        env = {"BULTEN_URL": "https://example.test/v1/bulten.json", "GITHUB_REPO": "o/r",
+               "GITHUB_TOKEN": "x"}
+        return self.node(SCHEDULED, {"env": env, "files": files, "times": times})
+
+    def test_scheduled_reads_both_files_and_sends_live_ticks(self):
+        files = {"https://example.test/v1/bulten.json": {"active_bulletins": []},
+                 "https://example.test/v1/results.json": {"live_windows": [
+                     {"from": "2026-12-25T13:00:00Z", "to": "2026-12-25T14:00:00Z"}]}}
+        times = ["2026-12-25T13:05:00Z", "2026-12-25T15:05:00Z", "2026-12-25T14:05:00Z"]
+        got = self.scheduled(files, times)
+        self.assertEqual(got["sent"], [True, False, False])
+        self.assertEqual(sorted(got["seen"]), sorted(files))
+        self.assertEqual([json.loads(b) for b in got["bodies"]],
+                         [{"ref": "main", "inputs": {"force": "false"}}])
+
+    def test_a_file_that_never_answers_does_not_hold_back_the_tick(self):
+        hang = """
+const limits = [];
+AbortSignal.timeout = (ms) => {
+  limits.push(ms);
+  const c = new AbortController(); setTimeout(() => c.abort(), 20); return c.signal;
+};
+let sent = false;
+globalThis.fetch = (url, opts) => {
+  if (opts && opts.method === "POST") { sent = true; return Promise.resolve({ status: 204 }); }
+  if (url.includes("results.json")) {
+    return new Promise((_, reject) => {
+      if (opts.signal) opts.signal.addEventListener("abort", () => reject(new Error("aborted")));
+      setTimeout(() => reject(new Error("never answered")), 5000).unref();
+    });
+  }
+  return Promise.resolve({ ok: true, json: async () => ({ active_bulletins: [] }) });
+};
+const env = { BULTEN_URL: "https://example.test/v1/bulten.json", GITHUB_REPO: "o/r", GITHUB_TOKEN: "x" };
+await w.default.scheduled({ scheduledTime: Date.parse("2026-12-25T12:00:00Z") }, env, {});
+out({ sent, limits: [...new Set(limits)] });
+"""
+        self.assertEqual(self.node(hang, {}), {"sent": True, "limits": [10000]})
+
+    def test_scheduled_with_unreadable_files(self):
+        bulletin = "https://example.test/v1/bulten.json"
+        results = "https://example.test/v1/results.json"
+        window = {"live_windows": [{"from": "2026-12-25T13:00:00Z", "to": "2026-12-25T14:00:00Z"}]}
+        times = ["2026-12-25T13:05:00Z", "2026-12-25T13:15:00Z"]
+        # no results.json: no live ticks, the old cold rule decides
+        got = self.scheduled({bulletin: {"active_bulletins": []}}, times)
+        self.assertEqual(got["sent"], [False, False])
+        # no bulten.json: the quarter ticks as before
+        self.assertEqual(self.scheduled({}, times)["sent"], [False, True])
+        self.assertEqual(self.scheduled({results: window}, times)["sent"], [True, True])
 
 
 if __name__ == "__main__":
