@@ -1,0 +1,53 @@
+# One-time test of the Cloudflare Worker; this file is removed right after it.
+# It publishes the site as it is, with one more live window in results.json (the next 20 minutes). Only the
+# Worker reads the live windows; the apps do not. Nothing is committed. A Worker with the current code and a
+# */5 cron then starts bulten.yml every 5 minutes until the window ends.
+name: worker-test
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/worker-test.yml']
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: bulten
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Add a live window of 20 minutes
+        run: |
+          python3 - site/v1/results.json <<'PY'
+          import datetime, json, pathlib, sys
+          path = pathlib.Path(sys.argv[1])
+          doc = json.loads(path.read_text(encoding='utf-8'))
+          now = datetime.datetime.now(datetime.timezone.utc)
+          stamp = lambda t: t.strftime('%Y-%m-%dT%H:%M:%SZ')
+          window = {'from': stamp(now), 'to': stamp(now + datetime.timedelta(minutes=20))}
+          assert all(w['from'] > window['to'] for w in doc['live_windows']), 'a real live window is near'
+          doc['live_windows'].insert(0, window)
+          path.write_text(json.dumps(doc, ensure_ascii=False), encoding='utf-8')
+          print(doc['live_windows'])
+          PY
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - uses: actions/deploy-pages@v4
