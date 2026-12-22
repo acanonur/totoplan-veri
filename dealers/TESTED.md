@@ -2,7 +2,7 @@
 
 ## Automatic saving, Nesine and Misli (2026-12-21 and 22)
 
-Scripts `nesine-2.js` and `misli-3.js`. **No save was ever made at a real dealer and nothing was logged in. These two files, as they are now, were not run on the live pages.**
+Scripts `nesine-2.js` and `misli-3.js`. **No save was ever made at a real dealer and nothing was logged in. `misli-3.js`, as it is now, was run on the live page, logged out; `nesine-2.js`, as it is now, was not.**
 
 ### In our mock pages only (2026-12-22, the current files)
 - `node dealers/dev/autosave-mock.mjs` (from `data-pipeline`): 75 of 75 scenarios passed. Offline; the mock pages in `dev/mock` are written by us and served at the dealers' addresses by Playwright (Chromium, headless); any other request fails the scenario. Phone profile (Pixel 7) for both dealers, and Misli's desktop template.
@@ -15,6 +15,12 @@ Scripts `nesine-2.js` and `misli-3.js`. **No save was ever made at a real dealer
 - The real Android screen (Robolectric, its web view connected to Chromium), 11 cases at each of the three pages: 30 of 33 as expected. The other 3 are one known limit: the user saves the coupon a stopped run left in the form and then taps "Devam et", and the coupon is saved a second time. The bar warns about it above that button.
 - These runs led to a fix: after a stop between two coupons "Tek tek doldur" found no form at Nesine. The start page is now loaded; the fix was tried on the Android screen (6 of 6), on iOS it was only type-checked.
 - The unit tests of the loop and the bar (Android, Swift package) use a scripted fake page. No device or emulator run; the iOS app target was not built with Apple's SDKs.
+
+### Seen on Misli's live page, logged out (2026-12-22, the current file)
+GET only; no play or save control was pressed. Phone and desktop templates, programme 376:
+- `state()` said logged out, with the form there after 4 to 5 s; `check()` found the programme and 15 rows.
+- `fill()` of 5 blocks with 1,693 columns was verified against the page's own count and price (3 s on the phone template, 1 s on the desktop one), and `clear()` left an empty form.
+- A wrong programme number gave `program_mismatch`; `prepare()` gave `logged_out`.
 
 ### Seen on the live pages, logged out (2026-12-21, an earlier state of the two scripts)
 GET only; no save was pressed and no save request was sent.
