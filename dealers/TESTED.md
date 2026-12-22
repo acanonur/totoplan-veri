@@ -1,11 +1,44 @@
 # TESTED
 
+## Automatic saving, Nesine and Misli (2026-12-21 and 22)
+
+Scripts `nesine-2.js` and `misli-3.js`. **No save was ever made at a real dealer and nothing was logged in. These two files, as they are now, were not run on the live pages.**
+
+### In our mock pages only (2026-12-22, the current files)
+- `node dealers/dev/autosave-mock.mjs` (from `data-pipeline`): 75 of 75 scenarios passed. Offline; the mock pages in `dev/mock` are written by us and served at the dealers' addresses by Playwright (Chromium, headless); any other request fails the scenario. Phone profile (Pixel 7) for both dealers, and Misli's desktop template.
+  - Both: logged out (nothing prepared, the login opens); login unknown; three coupons with different blocks saved under their names; duplicate name refused; no answer (one request, not certain); page reload in the middle; login lost; a confirm label or play class on or around a save control (not pressed); abort, also during `prepare`; `diag` without digits.
+  - Nesine: refusal; general and error-only texts; a campaign window with a slow save, a lost answer, a refusal and no word; a dialog that tells of a saved coupon; a button that is never disabled; a slow or redrawn button; a window during the calculation; abort during the calculation (`reload`); a dialog with a title and several lines; "Onayla" next to the name field; "played" text; other price; name too long; no `IsLogin`.
+  - Misli: `success: false`; error popup of the save and of another request; popup without an answer; login lost after the press and while the dialog opens; time-out and network error; a rejected request that reaches the listener; success without text; save dialog that never loads; a window opened after the fill; other programme; missing Vue component; no `$auth`; desktop template.
+- `python3 -m unittest` in `data-pipeline`: 282 tests passed (the bulletin and results pipeline, manifest, `autosave` field, script source checks, the mock runner).
+- `node dealers/dev/harness.mjs all blank`: all five scripts refuse a page that is not a coupon form (offline).
+- The app's loop (the Kotlin and the Swift runner) with these two scripts, from the opening of the page to the saved list, driven in Chromium against a server that counts every save (a harness outside this repository; Nesine, and Misli's phone and desktop templates): 443 scenarios on each platform. 10 of them are deliberate faults that the harness has to notice, and it did. In the other 433: 2,113 (Kotlin) and 2,112 (Swift) save requests; **no coupon was saved twice, no save was pressed before the progress was on the disk, no play or confirm control was clicked**, and no preview with a confirm button was left on a page that takes touches. The scenarios include stops, reloads, lost and late answers, hanging and ended pages, a full disk, the app in the background, lost logins, windows over the page, coupons saved by the user and the programme changing. One Kotlin line (the step name after a stop) changed later; 62 scenarios were repeated with it.
+- The real Android screen (Robolectric, its web view connected to Chromium), 11 cases at each of the three pages: 30 of 33 as expected. The other 3 are one known limit: the user saves the coupon a stopped run left in the form and then taps "Devam et", and the coupon is saved a second time. The bar warns about it above that button.
+- These runs led to a fix: after a stop between two coupons "Tek tek doldur" found no form at Nesine. The start page is now loaded; the fix was tried on the Android screen (6 of 6), on iOS it was only type-checked.
+- The unit tests of the loop and the bar (Android, Swift package) use a scripted fake page. No device or emulator run; the iOS app target was not built with Apple's SDKs.
+
+### Seen on the live pages, logged out (2026-12-21, an earlier state of the two scripts)
+GET only; no save was pressed and no save request was sent.
+- Nesine and Misli (phone and desktop): `state()` said logged out with the form there; `fill()` of one coupon and `clear()` worked (programme 376, amount verified); a wrong programme number gave `program_mismatch`; `prepare()` gave `logged_out`.
+- The app's loop (Kotlin and Swift, driving the pages in Chromium, not in an app) stayed in LOGIN on all three pages, filled and pressed nothing, and stopped when told to.
+- Misli only: with a copy of the script whose login check was replaced, `prepare()` reached the save dialog with the name typed, on the phone and desktop templates, and `abort()` left the plain form. `confirm()` was never called.
+- Misli only: the page's own request handling was tried with local failures (nothing sent). A request is given 30 s; a lost connection, a server error, the time limit and a 401 do not reach later code as errors; the time limit opens the page's error popup; a 401 leads to the login window.
+
+### Only read, not tested
+- **Nesine**: the save flow comes from copies of the page's code (14 December) and saved page markup (17 December). Unproven: `IsLogin()` when logged in; the preview, `#couponName` and its 20 characters, the second "Kaydet" and that it is disabled while its request runs; "Onayla" in play mode; the success view; the look of error dialogs and their texts; what happens with a duplicate name; the login redirect.
+- **Misli**: unproven: the logged-in markers, the real save request and its answer, the success view, leaving the preview after a real save, and everything after the save button on both templates.
+- The dealers' saved-coupon pages were not seen logged in.
+
+The fill code of `nesine-2.js` and `misli-3.js` is the same source as in `nesine-1.js` and `misli-2.js` (the parts only gained lines). The other live results below are for those older files.
+
+### Still to do
+A supervised run by the owner with a real account at each dealer, on a phone: one coupon, then two; then check the saved list. Stop at the list and do not play.
+
 ## Misli phone template (2026-12-20)
 
 Date: 2026-12-20 (live public page, GET only, no login). Script `misli-2.js` (version 2), phone template plus desktop table.
 Browser: Playwright, Chromium (headless), time zone `Europe/Istanbul`, locale `tr-TR`. Images, fonts and media not loaded.
 Profiles: `pixel` = Pixel 7 device profile (412 px wide, mobile user agent, like the app's default WebView) and `wide980` = desktop user agent, 980 px layout (desktop table).
-Output (screenshots, `result-misli-*.json`): `/tmp/claude-0/s/590505664507/scratchpad/misli-fix/` (test machine only).
+Output (screenshots, `result-misli-*.json`): kept on the test machine only.
 The cookie dialog was neither accepted nor rejected; it stayed over the page in every run.
 
 Why: the page's meta viewport is `width=device-width`, so a phone WebView always gets the phone template; `misli-1.js` (desktop table only) refused it with `mobile_template`.
@@ -37,8 +70,8 @@ Browser: Playwright 1.63.0, Chromium 158.0.8127.88 (headless), time zone `Europe
 Profiles: `desktop` = 1366 x 900. `pixel` = Playwright's Pixel 7 device profile (412 x 839, mobile user agent, touch).
 Extra Misli profiles: `pixel-desktopua` (Pixel 7 screen, desktop user agent) and `wide980` (desktop user agent, 980 px wide layout).
 Images, fonts and media were not loaded (route abort) to keep page loads small. Scripts: `*-1.js`, version 1, sha256 in `manifest.json`.
-Harness: `dev/harness.mjs`. Screenshots and the `result-*.json` files are kept outside the repo, in
-`/tmp/claude-0/s/590505664507/scratchpad/phase2-downloads/dealers/` (on the test machine only).
+Harness: `dev/harness.mjs`. Screenshots and the `result-*.json` files are kept outside the repo, on the
+test machine only.
 
 Nothing was logged in, submitted or purchased. No play or confirm button was clicked. The only page actions of the harness
 itself were choosing a multiplier of 3 (to test that the script forces it back to 1). Oley was skipped (its edge blocks headless browsers).

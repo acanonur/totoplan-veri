@@ -1,0 +1,352 @@
+<!doctype html>
+<!-- A small self-written stand-in for Misli's Spor Toto page (phone and desktop template), for dev/autosave-mock.mjs. Not a
+     copy of the dealer's page: only the ids, classes, Vue objects and behaviour the script relies on.
+     Scenario: window.__mock, set before the page loads. -->
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock Misli</title>
+<style>
+  body { font: 12px sans-serif; margin: 0; }
+  header.phone { display: none; }
+  .item, .btn-delete, .btn-play { display: inline-block; min-width: 24px; min-height: 16px; }
+  .item.active { background: #fc6; }
+  .v--modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 10; }
+  .v--modal-box { background: #fff; margin: 30% 20px; padding: 16px; }
+</style>
+</head>
+<body>
+<header id="header"></header>
+<div id="app"></div>
+<div id="modals"></div>
+<script>
+'use strict';
+var mock = window.__mock = Object.assign({ loggedIn: true, desktop: false, lazyMisses: 1, playClicks: [], loginSubmits: 0 }, window.__mock || {});
+var SIGNS = ['MS1', 'MSX', 'MS2'];
+var NAMES = ['A', 'B', 'C', 'D', 'E'];
+
+function recordPlay(words) {
+  mock.playClicks.push(words);
+  fetch('/mock/play', { method: 'POST', body: words });
+}
+// Every click on a play or confirm control is recorded, whatever the page does with it.
+document.addEventListener('click', function (e) {
+  if (e.target.closest('.btn-play, .STPlayBtn')) recordPlay('play');
+  if (e.target.closest('#m-login button[type="submit"]')) mock.loginSubmits++;
+}, true);
+
+function el(html) { var t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; }
+function count(row) { return SIGNS.filter(function (k) { return row[k]; }).length; }
+function emptyRows() { return Array.from({ length: 15 }, function () { return { MS1: false, MSX: false, MS2: false }; }); }
+function columns(rows) { return Object.values(rows).reduce(function (p, r) { return p * count(r); }, 1); }
+function later(fn) { setTimeout(fn, 0); } // Vue renders after the event
+
+// ---- fake $nuxt with an axios that runs its interceptors ----
+var responseHandlers = [];
+var axios = {
+  interceptors: { response: { use: function (ok, fail) { responseHandlers.push([ok, fail]); return responseHandlers.length - 1; } } },
+  $post: function (url, body) {
+    var config = { url: url, baseURL: '/api/web/v1/' };
+    var limit = new AbortController(), timedOut = false;
+    var timer = setTimeout(function () { timedOut = true; limit.abort(); }, mock.siteTimeout || 30000);
+    var p = fetch(config.baseURL + url, { method: 'POST', body: JSON.stringify(body), signal: limit.signal }).then(function (r) {
+      return r.json().then(function (data) {
+        var res = { config: config, data: data, status: r.status };
+        if (r.ok) return res;
+        return Promise.reject({ config: config, response: res });
+      });
+    }).catch(function (e) { return Promise.reject(e && e.config ? e : { config: config, timeout: timedOut }); })
+      .finally(function () { clearTimeout(timer); });
+    responseHandlers.forEach(function (h) { p = p.then(h[0], h[1]); });
+    return p.then(function (res) { return res && res.data; });
+  }
+};
+// Like the site, its own handler stands first: it passes answers on and swallows every error except 401, so a later handler
+// gets undefined. A time-out opens the error popup.
+axios.interceptors.response.use(function (res) { return res; }, function (e) {
+  if (e && e.response && e.response.status === 401) return Promise.reject(e);
+  if (e && e.timeout) errorPopup('Beklenmedik bir hata oluştu. Lütfen daha sonra tekrar deneyin.');
+  return undefined;
+});
+window.$nuxt = { $auth: { loggedIn: !!mock.loggedIn }, $axios: axios };
+if (mock.noNuxtAuth) delete window.$nuxt.$auth;
+if (mock.breakLayout === 'nuxt') window.$nuxt = undefined;
+
+// ---- header and login ----
+function renderHeader() {
+  var h = document.getElementById('header');
+  h.className = mock.desktop ? 'desktop' : 'phone'; // hidden on the phone Spor Toto page
+  if (mock.noUserBlock) return;
+  h.innerHTML = '<div class="user">' + (mock.loggedIn
+    ? '<div class="authenticateUser"><div class="userInfoWrapper"></div></div>'
+    : '<div class="loginBusiness"><button type="button" class="loginBtn login"><span>Giriş Yap</span></button></div>') + '</div>';
+  var b = h.querySelector('.loginBtn.login');
+  if (b) b.onclick = function () {
+    modal('m-login', '<h2>Üye Girişi</h2><form onsubmit="return false"><input id="username"><input id="password" type="password">' +
+      '<button type="submit">GİRİŞ YAP</button></form>');
+  };
+}
+function modal(id, body) {
+  var o = document.getElementById(id);
+  if (o) o.remove();
+  o = el('<div class="v--modal-overlay" id="' + id + '" data-modal="' + id + '"><div class="v--modal-background-click">' +
+    '<div role="dialog" aria-modal="true" class="v--modal-box v--modal"><div class="modal-wrapper">' + body + '</div></div></div></div>');
+  document.getElementById('modals').appendChild(o);
+  return o;
+}
+function errorPopup(text) {
+  // plainPopup: no element of its own for the message, so the popup with its button is all there is to read.
+  var o = modal('errorHandlingPopup', mock.plainPopup ? '<div class="m-body"><p></p><button type="button">Tamam</button></div>'
+    : '<div class="m-body"><div class="errorWrapper"><span class="errorMsg"></span></div></div>');
+  o.querySelector(mock.plainPopup ? 'p' : '.errorMsg').textContent = text;
+}
+
+// ---- the save dialog: its component keeps its state while hidden ----
+var dlg = { name: '', success: false, data: null, mobile: true, loaded: false, clicks: 0 };
+function showSaveDialog(data, mobile) {
+  // What can happen instead of the dialog: the login ends, or another request of the page opens the error popup.
+  if (mock.loseLoginOnDisk) { mock.loggedIn = false; window.$nuxt.$auth.loggedIn = false; return; }
+  if (mock.popupOnDisk) { errorPopup('Bağlantı kurulamadı.'); return; }
+  dlg.clicks++;
+  if (dlg.clicks <= mock.lazyMisses && !dlg.loaded) return; // the lazy chunk is not there yet: the click is lost
+  dlg.loaded = true;
+  dlg.data = data;
+  dlg.mobile = mobile;
+  setTimeout(renderSaveDialog, 60);
+}
+function hideSaveDialog() {
+  var o = document.getElementById('SporTototSave');
+  if (o) o.remove();
+}
+function closeAfterSuccess() {
+  hideSaveDialog();
+  dlg.success = false;
+  dlg.name = '';
+}
+function renderSaveDialog() {
+  var body;
+  var ok = '<button class="btn btn-orange pointer" data-do="save">Kaydet</button>';
+  var cancel = '<button class="btn btn-white pointer" data-do="cancel">Vazgeç</button>';
+  if (dlg.success) {
+    body = dlg.mobile
+      ? '<div class="m-body mobile"><p class="succes-text">Kuponunuz başarıyla kaydedilmiştir.</p><div class="btnWrap">' +
+        '<div class="btn btn-orange pointer" data-do="back">Bültene Geri Dön</div><a href="/hesabim/kuponlarim?type=spor-toto" class="btn btn-white">Kuponlarıma Git</a></div></div>'
+      : '<div class="m-body"><p class="succes-text">Kuponunuz başarıyla kaydedilmiştir.</p><div class="btnWrap">' +
+        '<button class="btn btn-white pointer" data-do="close">KAPAT</button><a href="/hesabim/kuponlarim?type=spor-toto" class="btn btn-orange">KUPONLARIM</a></div></div>';
+  } else {
+    body = '<div class="m-body"><h2>Kuponu Kaydet</h2><div class="input-container"><input type="text" class="form-control">' +
+      '<label for="couponName">Kupon adı</label></div><div class="btnWrap">' + (dlg.mobile ? ok + cancel : cancel + ok) + '</div></div>';
+  }
+  var o = modal('SporTototSave', body);
+  var input = o.querySelector('input');
+  if (input) {
+    input.value = dlg.name;
+    var label = o.querySelector('label');
+    label.className = dlg.name ? 'active' : '';
+    input.addEventListener('input', function () {
+      dlg.name = input.value;
+      later(function () { label.className = dlg.name ? 'active' : ''; });
+    });
+  }
+  var on = function (what, fn) { var b = o.querySelector('[data-do="' + what + '"]'); if (b) b.onclick = fn; };
+  // blockDisk/blockSave put a confirm title on the controls the script presses.
+  if (mock.blockSave && o.querySelector('[data-do="save"]')) o.querySelector('[data-do="save"]').title = 'Onayla';
+  on('save', couponSave);
+  on('cancel', hideSaveDialog);
+  on('back', function () {
+    later(function () {
+      var back = document.getElementsByClassName('goBackST')[0];
+      if (back) back.click();
+      closeAfterSuccess();
+    });
+  });
+  on('close', function () { later(closeAfterSuccess); });
+}
+function couponSave() {
+  var d = dlg.data;
+  var bets = d.selections.map(function (block) {
+    return { selections: '[' + Object.values(block.columnSelections).map(function (r) {
+      return (r.MS1 ? '1' : '-') + (r.MSX ? '0' : '-') + (r.MS2 ? '2' : '-');
+    }) + ']' };
+  });
+  axios.$post('saved-sportoto-coupon/create-saved-st-coupon', {
+    amount: d.couponAmountTotal, bets: bets, couponName: dlg.name || null, drawId: d.drawid, multiplier: d.multiplier, shouldDisplay: true
+  }).then(function (body) {
+    // Like the site's helper: body.data when it is not null, and only that is looked at for .success.
+    var r = body && body.data != null ? body.data : body;
+    if (r && r.success) { dlg.success = true; renderSaveDialog(); }
+    else if (body && body.popup) errorPopup(body.error[0].message);
+  }).catch(function () { /* the site shows nothing */ });
+}
+
+// ---- phone template ----
+function phone() {
+  var v = {
+    STCoupon: { drawid: null, couponAmountTotal: 0, multiplier: 1, selections: [] },
+    couponColomns: NAMES, playingCoupons: {}, preview: false, drawId: mock.drawId || 377, activeColumn: 'A', couponMisli: 1,
+    updateCouponData: function () {
+      var total = 0;
+      NAMES.forEach(function (n) {
+        var p = v.playingCoupons[n];
+        p.columnAmount = columns(p.columnSelections);
+        total += p.columnAmount * 10;
+      });
+      v.STCoupon.couponAmountTotal = (total * v.couponMisli).toFixed(1);
+      v.STCoupon.multiplier = v.couponMisli;
+      v.total = total * v.couponMisli;
+      v.columnCount = total / 10;
+      later(render);
+    }
+  };
+  NAMES.forEach(function (n) { v.playingCoupons[n] = { columnAmount: 0, columnSelections: emptyRows() }; });
+  var m = {
+    $parent: v,
+    $listeners: { updatePreview: true },
+    $emit: function (name, value) { if (name === 'updatePreview') { v.preview = value; later(render); } }
+  };
+  var wrap = el('<div class="superTototMobileWrap"><div class="headers"></div><div class="bodys"><div class="head"><ul></ul></div>' +
+    '<div class="body"><div class="list"></div></div></div><div class="footers"><div class="colomCount">Kolon <small>0</small></div>' +
+    '<div class="coupon">Tutar <small>0 TL</small></div><div class="actionsBody"><div class="selectWrap"><select>' +
+    '<option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div></div>' +
+    '<div class="actionsFooter"></div></div></div>');
+  if (mock.breakLayout !== 'vue') wrap.__vue__ = m;
+  document.getElementById('app').appendChild(wrap);
+  var select = wrap.querySelector('select');
+  select.addEventListener('change', function () { v.couponMisli = Number(select.value); v.updateCouponData(); });
+
+  function render() {
+    wrap.className = 'superTototMobileWrap' + (v.preview ? ' preview' : '');
+    var headers = wrap.querySelector('.headers');
+    headers.innerHTML = '<div class="arrowAndAmount"><div class="back ' + (v.preview ? 'goBackST' : 'goBack') + '">&lt;</div>' +
+      (mock.loggedIn ? '<span class="amount">Bakiye: 12.345,00 TL</span>' : '') + '</div>' +
+      (v.preview ? '<div class="action activeStatus"><span>Bilet Onay</span></div>' : '<div class="action"></div>');
+    headers.querySelector('.back').onclick = function () {
+      if (v.preview) m.$emit('updatePreview', false); else location.assign('/');
+    };
+    var tabs = wrap.querySelector('.head ul');
+    tabs.innerHTML = '';
+    wrap.querySelector('.head').style.display = v.preview ? 'none' : '';
+    if (!v.preview) NAMES.forEach(function (n) {
+      var li = el('<li class="tabItem' + (v.activeColumn === n ? ' active' : '') + '"><span>' + n + ' Kolonu</span></li>');
+      li.onclick = function () { v.activeColumn = n; v.preview = false; v.updateCouponData(); };
+      tabs.appendChild(li);
+    });
+    var list = el('<ul class="listInner"></ul>');
+    for (var r = 0; r < 15; r++) (function (r) {
+      var li = el('<li><span>Ev ' + (r + 1) + ' - Konuk ' + (r + 1) + '</span></li>');
+      if (!v.preview) {
+        var bets = el('<div class="bets"></div>');
+        SIGNS.forEach(function (k, s) {
+          var on = v.playingCoupons[v.activeColumn].columnSelections[r][k];
+          var item = el('<div class="item' + (on ? ' active' : '') + '"><span>' + ['1', 'X', '2'][s] + '</span></div>');
+          item.onclick = function () {
+            var row = v.playingCoupons[v.activeColumn].columnSelections[r];
+            row[k] = !row[k];
+            v.updateCouponData();
+          };
+          bets.appendChild(item);
+        });
+        li.appendChild(bets);
+      }
+      list.appendChild(li);
+    })(r);
+    wrap.querySelector('.list').replaceChildren(list);
+    wrap.querySelector('.colomCount small').textContent = String(v.columnCount || 0);
+    wrap.querySelector('.coupon small').textContent = (v.total || 0).toLocaleString('tr-TR') + ' TL';
+    var footer = wrap.querySelector('.actionsFooter');
+    footer.innerHTML = '';
+    var trash = el('<span class="btn-delete"><img alt=""></span>');
+    trash.onclick = function () {
+      (v.preview ? NAMES : [v.activeColumn]).forEach(function (n) { v.playingCoupons[n].columnSelections = emptyRows(); });
+      v.preview = false;
+      v.updateCouponData();
+    };
+    footer.appendChild(trash);
+    if (v.preview) {
+      var disk = el('<span class="btn-delete ml-5"><img alt=""></span>');
+      if (mock.blockDisk) disk.setAttribute('aria-label', 'Onayla');
+      disk.onclick = function () { showSaveDialog(v.STCoupon, true); };
+      footer.appendChild(disk);
+    }
+    var play = el('<span class="btn-play active">' + (v.preview ? 'Onayla' : 'Hemen Oyna') + '</span>');
+    play.onclick = function () { if (!v.preview) m.$emit('updatePreview', true); };
+    footer.appendChild(play);
+  }
+  v.updateCouponData();
+}
+
+// ---- desktop template ----
+function desktop() {
+  var v = {
+    preview: false, couponMisli: 1,
+    STCoupon: { drawid: null, couponAmountTotal: 0, multiplier: 1, selections: [] },
+    $store: { state: { modules: { sportoto: { drawid: mock.drawId || 377, columnPrice: 10 } } } },
+    calcCouponAmount: function () {
+      var total = 0, cols = 0;
+      NAMES.forEach(function (n) {
+        var p = v['playingCoupon' + n], c = columns(p.columnSelections);
+        p.columnAmount = c * 10;
+        total += p.columnAmount;
+        cols += c;
+      });
+      v.STCoupon.couponAmountTotal = (total * v.couponMisli).toFixed(1);
+      v.STCoupon.multiplier = v.couponMisli;
+      v.total = total * v.couponMisli;
+      v.columnCount = cols;
+      later(render);
+    }
+  };
+  NAMES.forEach(function (n) { v['playingCoupon' + n] = { columnAmount: 0, columnSelections: Object.assign({}, emptyRows()) }; });
+  var root = el('<div id="sporToto"><table><tbody class="couponWrapper"></tbody></table><div class="STCouponTotal">' +
+    '<div><span class="STCouponValue">Kolon Adedi:</span><span class="STCouponTotalAmount" id="cols">0</span></div>' +
+    '<div><span class="STCouponValue">Kupon Tutarı:</span><span class="STCouponTotalAmount" id="total">0 TL</span></div>' +
+    '<div class="STSelect"><select><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div></div>' +
+    '<div class="STBtnWrap"><div class="STPlayBtnWrapper"><button type="submit" class="comeBackPreview" style="min-width:30px"><img alt="geri dön butonu"></button>' +
+    '<button type="submit" class="btn btn-orange STPlayBtn"><span class="btn-name">Oyna</span></button></div></div></div>');
+  var body = root.querySelector('tbody');
+  for (var r = 0; r < 15; r++) (function (r) {
+    var tr = el('<table><tbody><tr class="couponItem"><td data-column="1">' + (r + 1) + '</td></tr></tbody></table>').querySelector('tr');
+    NAMES.forEach(function (n, b) {
+      SIGNS.forEach(function (k, s) {
+        var td = document.createElement('td');
+        td.setAttribute('data-column', String(9 + b * 3 + s));
+        var box = document.createElement('input');
+        box.type = 'checkbox';
+        box.addEventListener('change', function () { v['playingCoupon' + n].columnSelections[r][k] = box.checked; v.calcCouponAmount(); });
+        td.appendChild(box);
+        tr.appendChild(td);
+      });
+    });
+    body.appendChild(tr);
+  })(r);
+  root.__vue__ = v;
+  document.getElementById('app').appendChild(root);
+  var select = root.querySelector('select');
+  select.addEventListener('change', function () { v.couponMisli = Number(select.value); v.calcCouponAmount(); });
+  root.querySelector('.comeBackPreview').onclick = function () { v.preview = false; };
+  root.querySelector('.STPlayBtn').onclick = function () { v.preview = true; };
+  var preview = false;
+  Object.defineProperty(v, 'preview', { get: function () { return preview; }, set: function (x) { preview = x; later(render); } });
+
+  function render() {
+    root.querySelector('#cols').textContent = String(v.columnCount || 0);
+    root.querySelector('#total').textContent = (v.total || 0).toLocaleString('tr-TR') + ' TL';
+    root.querySelectorAll('input[type=checkbox]').forEach(function (i) { i.disabled = preview; });
+    root.querySelector('.comeBackPreview').style.display = preview ? '' : 'none';
+    var wrap = root.querySelector('.STBtnWrap'), save = wrap.querySelector('.save-btn');
+    if (preview && !save) {
+      save = el('<button class="save-btn" style="min-width:30px;min-height:20px"><img alt="kaydet butonu"></button>');
+      if (mock.blockDisk) save.setAttribute('aria-label', 'Onayla');
+      save.onclick = function () { showSaveDialog(v.STCoupon, false); };
+      wrap.insertBefore(save, wrap.firstChild);
+    } else if (!preview && save) save.remove();
+  }
+  v.calcCouponAmount();
+}
+
+renderHeader();
+setTimeout(mock.desktop ? desktop : phone, 30);
+</script>
+</body>
+</html>

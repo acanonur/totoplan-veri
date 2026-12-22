@@ -1,4 +1,7 @@
-"""Offline tests for data-pipeline/dealers: manifest, hashes, schema, build output and signing. Standard library only."""
+"""Offline tests for data-pipeline/dealers: manifest, hashes, schema, build output, the saving scripts and signing.
+Standard library only; the build test needs node, the mock page test node and playwright."""
+import contextlib
+import io
 import json
 import os
 import re
@@ -64,11 +67,37 @@ class ManifestTest(unittest.TestCase):
             self.assertLessEqual(d['max_columns'], 2500)
 
     def test_misli_uses_the_phone_template_with_the_default_user_agent(self):
-        # misli-2.js handles the phone template; the page's viewport is device-width, so a wide viewport would not help.
+        # misli-3.js handles the phone template; the page's viewport is device-width, so a wide viewport would not help.
         d = [x for x in load(MANIFEST)['dealers'] if x['id'] == 'misli'][0]
         self.assertEqual(d['user_agent'], 'default')
         self.assertNotIn('viewport_width', d)
-        self.assertTrue(d['script_url'].endswith('/misli-2.js'))
+        self.assertTrue(d['script_url'].endswith('/misli-3.js'))
+
+    def test_autosave_only_for_nesine_and_misli(self):
+        dealers = {d['id']: d for d in load(MANIFEST)['dealers']}
+        self.assertEqual({i for i, d in dealers.items() if 'autosave' in d}, {'nesine', 'misli'})
+        self.assertEqual(dealers['nesine']['autosave'], {'saved_url': 'https://www.nesine.com/kuponlarim/sportoto-kayitli'})
+        self.assertEqual(dealers['misli']['autosave'],
+                         {'saved_url': 'https://www.misli.com/spor-toto/kuponlarim?type=spor-toto&status=SAVE'})
+        for i in ('nesine', 'misli'):
+            d = dealers[i]
+            u = urlparse(d['autosave']['saved_url'])
+            self.assertEqual(u.scheme, 'https')
+            self.assertIn(u.netloc, d['allowed_hosts'])
+            self.assertEqual(d['mode'], 'fill')
+        self.assertTrue(dealers['nesine']['script_url'].endswith('/nesine-2.js'))
+
+    def test_bad_autosave_is_refused_by_the_tool(self):
+        good = {'id': 'x', 'mode': 'fill', 'allowed_hosts': ['www.example.com']}
+        sm.check_autosave(good)
+        sm.check_autosave(dict(good, autosave={'saved_url': 'https://www.example.com/saved'}))
+        for bad in (dict(good, autosave={'saved_url': 'http://www.example.com/saved'}),
+                    dict(good, autosave={'saved_url': 'https://other.example.com/saved'}),
+                    dict(good, autosave={}),
+                    dict(good, autosave=None),
+                    dict(good, mode='manual', autosave={'saved_url': 'https://www.example.com/saved'})):
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                sm.check_autosave(bad)
 
     def test_script_files_are_small(self):
         for n in os.listdir(DEALERS):
@@ -88,6 +117,69 @@ class BuildTest(unittest.TestCase):
                     with open(os.path.join(t, n), 'rb') as a, open(os.path.join(DEALERS, n), 'rb') as b:
                         self.assertEqual(a.read(), b.read(), n + ' differs from dev/build.mjs output')
             self.assertTrue(any(n.endswith('.js') for n in os.listdir(t)))
+
+
+def have_playwright():
+    if not have('node'):
+        return False
+    code = "try { require('playwright'); } catch { require('/opt/node22/lib/node_modules/playwright'); }"
+    return subprocess.run(['node', '-e', code], capture_output=True, cwd=HERE).returncode == 0
+
+
+class SavingScriptTest(unittest.TestCase):
+    """Static rules for the two scripts that save coupons."""
+
+    # The only functions that may click: the guarded helper of the saving, and the sign boxes and tabs of fill().
+    CLICKERS = {
+        'nesine-2.js': {'safeClick', 'clearAll', 'setBlock'},
+        'misli-3.js': {'safeClick', 'clearAll', 'setBlockDesktop', 'gotoTab', 'applyPhone'},
+    }
+
+    def text(self, name):
+        with open(os.path.join(DEALERS, name), encoding='utf-8') as f:
+            return f.read()
+
+    def test_clicks_only_in_the_listed_helpers(self):
+        for name, allowed in self.CLICKERS.items():
+            function, found = None, set()
+            for line in self.text(name).split('\n'):
+                m = re.match(r'  function (\w+)\(', line)
+                if m:
+                    function = m.group(1)
+                elif re.match(r'  var (ADAPTER|AUTOSAVE)\b', line):
+                    function = None
+                if '.click(' in line and not line.strip().startswith('//'):
+                    self.assertIn(function, allowed, '%s: %s' % (name, line.strip()))
+                    found.add(function)
+            self.assertEqual(found, allowed, name)
+
+    def test_saving_code_never_clicks_by_itself(self):
+        # Everything added for the saving goes through safeClick: its one el.click() is the only click there.
+        for name in self.CLICKERS:
+            text = self.text(name)
+            shared = text[text.index('// ---- automatic saving (only'):text.index('// ---- end automatic saving ----')]
+            own = text[text.index(': automatic saving ----'):]
+            self.assertEqual(shared.count('.click('), 1, name)
+            self.assertNotIn('.click(', own, name)
+            self.assertNotIn('MouseEvent', text, name)
+
+    def test_nothing_forbidden(self):
+        for name in self.CLICKERS:
+            text = self.text(name)
+            for word in ('.submit(', 'document.cookie', 'password', 'localStorage', '.purchase', 'addJavascriptInterface',
+                         'webkit.messageHandlers'):
+                self.assertNotIn(word, text, '%s: %s' % (name, word))
+            self.assertIn('window.__totoplan = withAutosave(makeApi(ADAPTER, VERSION, DEALER), AUTOSAVE);', text)
+            self.assertIn('if (window.__totoplan && window.__totoplan.dealer === DEALER && window.__totoplan.version >= VERSION) return;', text)
+
+    def test_other_scripts_have_no_saving(self):
+        for n in ('bilyoner-1.js', 'iddaa-1.js', 'birebin-1.js', 'misli-1.js', 'misli-2.js', 'nesine-1.js'):
+            self.assertNotIn('withAutosave', self.text(n), n)
+
+    @unittest.skipUnless(have_playwright(), 'node or playwright not installed')
+    def test_mock_pages(self):
+        p = subprocess.run(['node', os.path.join(DEALERS, 'dev', 'autosave-mock.mjs')], capture_output=True, text=True, timeout=400)
+        self.assertEqual(p.returncode, 0, p.stdout[-4000:] + p.stderr[-4000:])
 
 
 @unittest.skipUnless(have('openssl'), 'openssl not installed')

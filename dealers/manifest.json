@@ -16,8 +16,11 @@
       "max_columns": 2500,
       "column_price_try": 10,
       "user_agent": "default",
-      "script_url": "https://acanonur.github.io/totoplan-veri/v1/dealers/nesine-1.js",
-      "script_sha256": "f9bc7d906d80bb69f60467b40fefb7103e1e284134738f05edbf9e0ec975eb73",
+      "script_url": "https://acanonur.github.io/totoplan-veri/v1/dealers/nesine-2.js",
+      "script_sha256": "e9c335866a18375c859b5ad55ecedb487aaab7e83eec2855d44964d786a92459",
+      "autosave": {
+        "saved_url": "https://www.nesine.com/kuponlarim/sportoto-kayitli"
+      },
       "enabled": true
     },
     {
@@ -48,8 +51,11 @@
       "max_columns": 2500,
       "column_price_try": 10,
       "user_agent": "default",
-      "script_url": "https://acanonur.github.io/totoplan-veri/v1/dealers/misli-2.js",
-      "script_sha256": "6287ed7b9e054bae0f8bc96b7b6a47c1d2b475cc47e0f7bc078efc2152142af9",
+      "script_url": "https://acanonur.github.io/totoplan-veri/v1/dealers/misli-3.js",
+      "script_sha256": "741b3cab43942506a05c1688897ecd2bb4d4948c9d7c62a19c4ca7409f86a655",
+      "autosave": {
+        "saved_url": "https://www.misli.com/spor-toto/kuponlarim?type=spor-toto&status=SAVE"
+      },
       "enabled": true
     },
     {

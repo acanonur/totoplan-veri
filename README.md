@@ -47,8 +47,9 @@ gerekmez. Testler ağa çıkmaz.
    da yayınlar (`--force`).
 7. Şu adresi açıp kontrol edin:
    `https://acanonur.github.io/totoplan-veri/v1/bulten.json`
-8. Adres farklıysa (başka kullanıcı adı ya da depo adı), uygulamadaki tek sabiti
-   değiştirin: `BULLETIN_URL` (Android `BulletinClient.kt`, iOS `BulletinClient.swift`).
+8. Adres farklıysa (başka kullanıcı adı ya da depo adı), her uygulamadaki iki sabiti
+   de değiştirin: `BULLETIN_URL` ve `RESULTS_URL` (Android `BulletinClient.kt`),
+   `bulletinURL` ve `resultsURL` (iOS `BulletinClient.swift`).
    Ayrıca `http.py` içindeki `USER_AGENT` ve `cloudflare/wrangler.toml` içindeki
    adresi güncelleyin.
 
@@ -253,9 +254,10 @@ network.
 6. **Actions → bulten → Run workflow** once. A manual run (`force` is ticked by
    default) always does the work and publishes even when nothing changed.
 7. Open `https://acanonur.github.io/totoplan-veri/v1/bulten.json` and check it.
-8. If your URL differs, change the one app constant `BULLETIN_URL` (Android
-   `BulletinClient.kt`, iOS `BulletinClient.swift`), the `USER_AGENT` in `http.py`
-   and the addresses in `cloudflare/wrangler.toml`.
+8. If your URL differs, change the two constants of each app, `BULLETIN_URL` and
+   `RESULTS_URL` (Android `BulletinClient.kt`), `bulletinURL` and `resultsURL` (iOS
+   `BulletinClient.swift`), the `USER_AGENT` in `http.py` and the addresses in
+   `cloudflare/wrangler.toml`.
 
 Cost: free on a public repo (Actions and Pages). The Cloudflare Worker fits the
 free tier.

@@ -1,0 +1,215 @@
+<!doctype html>
+<!-- A small self-written stand-in for Nesine's Spor Toto page, for dev/autosave-mock.mjs. Not a copy of the dealer's page:
+     only the ids, attributes and behaviour the script relies on. Scenario: window.__mock, set before the page loads. -->
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock Nesine</title>
+<style>
+  body { font: 12px sans-serif; margin: 0; }
+  td label { margin-right: 6px; }
+  .hidden-template { display: none; }
+  .x9f2 { position: fixed; inset: 0; background: rgba(0,0,0,.5); }
+  .x9f2 > div { background: #fff; margin: 40% 20px; padding: 16px; }
+</style>
+</head>
+<body>
+<header><div data-test-id="Login" id="header-login"></div></header>
+<aside><button type="button" data-test-id="leftmenu-login-btn" id="side-login">GİRİŞ YAP</button></aside>
+<div class="modal hidden-template" id="mod-alert" role="dialog"><h3>Uyarı</h3></div>
+<div id="sportoto-snapshot"></div>
+<script>
+'use strict';
+var mock = window.__mock = Object.assign({ loggedIn: true, playClicks: [], loginSubmits: 0 }, window.__mock || {});
+
+// Every click on a play or confirm control is recorded, whatever the page does with it.
+document.addEventListener('click', function (e) {
+  var el = e.target.closest('button, a, [role="button"]');
+  if (!el) return;
+  var words = ((el.textContent || '') + ' ' + (el.title || '') + ' ' + (el.getAttribute('aria-label') || '')).toLocaleLowerCase('tr');
+  if (/oyna|onayla/.test(words)) {
+    mock.playClicks.push(words.trim());
+    fetch('/mock/play', { method: 'POST', body: words });
+  }
+}, true);
+
+window.Nesine = { Instances: {
+  Membership: { IsLogin: function () { return !!mock.loggedIn; } },
+  LoginWrapper: { DisplayLoginDialog: function () { dialog('ÜYE GİRİŞİ'); } }
+} };
+if (mock.noIsLogin) delete window.Nesine.Instances.Membership.IsLogin;
+
+var snapshot = document.getElementById('sportoto-snapshot');
+var couponName = ''; // the "React state" of the name input
+
+function headerLogin() {
+  document.getElementById('header-login').innerHTML = mock.loggedIn ? '<span>Hesabım</span>'
+    : '<a href="/uyelik/uye-ol" data-test-id="header-register-btn">Üye Ol</a>' +
+      '<button type="button" data-test-id="mobile-header-login-btn">Giriş Yap</button>';
+  document.getElementById('side-login').hidden = !!mock.loggedIn;
+}
+
+var LOST = 'İşleminiz gerçekleştirilemedi. Lütfen daha sonra tekrar deneyiniz.';
+
+// Like the page: the pressed "Kaydet" is disabled until its request is over, and a failed request opens a dialog too.
+function send(btn, url, body, done) {
+  if (mock.redrawSave) btn = redraw(btn);
+  if (!mock.neverDisable) btn.disabled = true;
+  // answerLate: the page shows what came of the request a moment after the button is enabled again.
+  var show = mock.answerLate ? function (res) { setTimeout(function () { done(res); }, mock.answerLate); } : done;
+  post(url, body).then(show, function () { dialog(LOST); }).then(function () {
+    if (mock.redrawSave && btn.isConnected) btn = redraw(btn);
+    btn.disabled = false;
+  });
+}
+// A new element in the button's place, as a re-render can do it.
+function redraw(btn) {
+  var b = btn.cloneNode(true);
+  b.onclick = btn.onclick;
+  btn.replaceWith(b);
+  return b;
+}
+
+// An info dialog with a hashed class name only, appended to the body.
+function dialog(text) {
+  var o = document.createElement('div');
+  o.className = 'x9f2';
+  // Like the page: nothing stands between the title, the text and the button, and a line break is an element.
+  o.innerHTML = '<div><h5></h5><p></p><button type="button">Tamam</button></div>';
+  o.querySelector('h5').textContent = mock.dialogTitle || '';
+  text.split('\n').forEach(function (line, i) {
+    if (i) o.querySelector('p').appendChild(document.createElement('br'));
+    o.querySelector('p').appendChild(document.createTextNode(line));
+  });
+  o.querySelector('button').onclick = function () { o.remove(); };
+  document.body.appendChild(o);
+}
+
+function selections() {
+  var blocks = [];
+  for (var b = 0; b < 4; b++) {
+    var block = [];
+    for (var r = 0; r < 15; r++) {
+      var m = 0;
+      for (var s = 0; s < 3; s++) if (document.getElementById('m-c-' + r + '-' + b + '-' + s).checked) m |= 1 << s;
+      block.push(m);
+    }
+    if (block.some(Boolean)) blocks.push(block);
+  }
+  return blocks;
+}
+function columnsOf(blocks) {
+  return blocks.reduce(function (sum, block) {
+    return sum + block.reduce(function (p, m) { return p * ((m & 1) + ((m >> 1) & 1) + ((m >> 2) & 1)); }, 1);
+  }, 0);
+}
+function price() {
+  var el = snapshot.querySelector('#price');
+  if (el) el.textContent = (columnsOf(selections()) * 10).toLocaleString('tr-TR') + ' TL';
+}
+
+function post(url, body) {
+  return fetch(url, { method: 'POST', body: JSON.stringify(body) }).then(function (r) { return r.json(); });
+}
+
+function button(title, text, cls, onclick) {
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.title = title;
+  b.className = cls;
+  if (text) b.textContent = text; else b.innerHTML = '<i class="ni"></i>';
+  b.onclick = onclick;
+  return b;
+}
+
+function showForm() {
+  var rows = '';
+  for (var r = 0; r < 15; r++) {
+    rows += '<tr><td>' + (r + 1) + '. Ev ' + (r + 1) + ' - Konuk ' + (r + 1) + '</td>';
+    for (var b = 0; b < 4; b++) {
+      rows += '<td>';
+      for (var s = 0; s < 3; s++) rows += '<label><input type="checkbox" id="m-c-' + r + '-' + b + '-' + s + '"></label>';
+      rows += '</td>';
+    }
+    rows += '</tr>';
+  }
+  snapshot.innerHTML = '<table>' + rows + '</table><div><span>Misli</span><select id="multiply-select">' +
+    '<option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div>' +
+    '<div><span>Kupon Tutarı</span><strong id="price">0 TL</strong></div><div data-test-id="actions"></div>';
+  var bar = snapshot.querySelector('[data-test-id="actions"]');
+  bar.appendChild(button('İptal', '', 'a1', function () {
+    snapshot.querySelectorAll('input:checked').forEach(function (i) { i.checked = false; });
+    price();
+  }));
+  // blockSave1 puts a confirm label on the control at the save position.
+  bar.appendChild(button('Kaydet', mock.blockSave1 ? 'Onayla' : '', 'a2', firstSave));
+  bar.appendChild(button('Hemen Oyna', 'Hemen Oyna', 'a3', function () {}));
+  snapshot.addEventListener('change', price);
+}
+
+function firstSave() {
+  if (!mock.loggedIn) { window.Nesine.Instances.LoginWrapper.DisplayLoginDialog(); return; }
+  var blocks = selections();
+  if (!blocks.length) { dialog('Lütfen en az bir kolon doldurunuz.'); return; }
+  send(this, '/v1/Calculate/CalculateWeb', { blocks: blocks }, function (res) {
+    if (res.sc !== 200) { dialog(res.ml[0].m); return; }
+    showPreview(blocks);
+  });
+}
+
+function showPreview(blocks) {
+  var total = columnsOf(blocks) * 10 + (mock.previewPriceExtra || 0);
+  couponName = '';
+  snapshot.innerHTML = '<table><tr><td>Özet</td></tr></table><div><span>Kupon Tutarı</span><strong>' +
+    total.toLocaleString('tr-TR') + ' TL</strong></div><div data-test-id="actions">' +
+    '<div><label for="couponName"><span>Kupon Adı</span><input id="couponName" type="text" maxlength="20"></label></div></div>';
+  var bar = snapshot.querySelector('[data-test-id="actions"]');
+  bar.appendChild(button('Geri', '', 'b1', function () { showForm(); }));
+  bar.appendChild(button('Kaydet', mock.blockSave2 ? 'Onayla' : 'Kaydet', 'b2', function () {
+    if (!mock.loggedIn) { window.Nesine.Instances.LoginWrapper.DisplayLoginDialog(); return; }
+    if (couponName.length < 3) { dialog('Kupon adı en az 3 karakter olmalıdır.'); return; }
+    // A refusal that needs no time: disabled and enabled again in one go.
+    if (mock.quickRefusal) {
+      this.disabled = true;
+      this.disabled = false;
+      dialog(mock.quickRefusal);
+      return;
+    }
+    send(this, '/v1/SavedCoupon/Save', { couponName: couponName, blocks: blocks }, function (res) {
+      if (res.sc === 200) showSuccess();
+      else if (res.sc === 302) return; // the request is over and the page says nothing
+      else if (res.backToForm) { showForm(); dialog(res.ml[0].m); }
+      else if (res.played) snapshot.innerHTML = '<div><h3>Kuponunuz oynanmıştır.</h3></div>';
+      else dialog(res.ml && res.ml[0] ? res.ml[0].m : LOST);
+    });
+  }));
+  // Play mode: "Onayla" in the action bar.
+  if (mock.playPreview) bar.appendChild(button('Onayla', 'Onayla', 'b3', function () {}));
+  // Like React: the component only learns of a value through an input event, and ignores one whose value it set itself.
+  var input = document.getElementById('couponName');
+  var native = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  var tracked = '';
+  Object.defineProperty(input, 'value', {
+    configurable: true,
+    get: function () { return native.get.call(input); },
+    set: function (v) { tracked = String(v); native.set.call(input, v); }
+  });
+  input.addEventListener('input', function () {
+    var v = native.get.call(input);
+    if (v === tracked) return;
+    tracked = v;
+    couponName = v.trim();
+  });
+}
+
+function showSuccess() {
+  snapshot.innerHTML = '<div><h3>Kuponunuz başarıyla kaydedilmiştir.</h3>' +
+    '<a href="/kuponlarim/sportoto-kayitli">Kayıtlı Kuponlarıma Git</a></div>';
+}
+
+headerLogin();
+setTimeout(showForm, 30);
+</script>
+</body>
+</html>
