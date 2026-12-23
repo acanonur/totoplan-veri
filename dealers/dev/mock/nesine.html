@@ -1,6 +1,7 @@
 <!doctype html>
 <!-- A small self-written stand-in for Nesine's Spor Toto page, for dev/autosave-mock.mjs. Not a copy of the dealer's page:
-     only the ids, attributes and behaviour the script relies on. Scenario: window.__mock, set before the page loads. -->
+     only the ids, attributes and behaviour the script relies on. Scenario: window.__mock, set before the page loads.
+     The play path as the page has it: "Hemen Oyna", the preview with "Onayla", then the result view or a dialog. -->
 <html lang="tr">
 <head>
 <meta charset="utf-8">
@@ -21,7 +22,10 @@
 <div id="sportoto-snapshot"></div>
 <script>
 'use strict';
-var mock = window.__mock = Object.assign({ loggedIn: true, playClicks: [], loginSubmits: 0 }, window.__mock || {});
+var mock = window.__mock = Object.assign({ loggedIn: true, playClicks: [], scriptClicks: 0, loginSubmits: 0 }, window.__mock || {});
+
+// Clicks made by a script (not by the user), for the scenarios that must see none.
+document.addEventListener('click', function (e) { if (!e.isTrusted) mock.scriptClicks++; }, true);
 
 // Every click on a play or confirm control is recorded, whatever the page does with it.
 document.addEventListener('click', function (e) {
@@ -144,7 +148,7 @@ function showForm() {
   }));
   // blockSave1 puts a confirm label on the control at the save position.
   bar.appendChild(button('Kaydet', mock.blockSave1 ? 'Onayla' : '', 'a2', firstSave));
-  bar.appendChild(button('Hemen Oyna', 'Hemen Oyna', 'a3', function () {}));
+  bar.appendChild(button('Hemen Oyna', 'Hemen Oyna', 'a3', playStart));
   snapshot.addEventListener('change', price);
 }
 
@@ -201,6 +205,57 @@ function showPreview(blocks) {
     tracked = v;
     couponName = v.trim();
   });
+}
+
+// ---- play: only the user presses these ----
+var ASK_IF_PLAYED = 'Beklenmeyen bir hata oluştu.\nKuponlarım bölümünden kuponunuzun oynanıp oynanmadığını kontrol ediniz.';
+
+function playStart() {
+  if (!mock.loggedIn) { window.Nesine.Instances.LoginWrapper.DisplayLoginDialog(); return; }
+  var blocks = selections();
+  if (!blocks.length) { dialog('Lütfen en az bir kolon doldurunuz.'); return; }
+  send(this, '/v1/Calculate/CalculateWeb', { blocks: blocks }, function (res) {
+    if (res.sc !== 200) { dialog(res.ml[0].m); return; }
+    showPlayPreview(blocks);
+  });
+}
+
+function showPlayPreview(blocks) {
+  snapshot.innerHTML = '<table><tr><td>Özet</td></tr></table><div><span>Kupon Tutarı</span><strong>' +
+    (columnsOf(blocks) * 10).toLocaleString('tr-TR') + ' TL</strong></div><div data-test-id="actions"></div>';
+  var bar = snapshot.querySelector('[data-test-id="actions"]');
+  bar.appendChild(button('Geri', '', 'b1', function () { showForm(); }));
+  bar.appendChild(button('Onayla', 'Onayla', 'b3', function () { play(this, blocks); }));
+}
+
+// Disabled while the request runs. A failed request (any HTTP error, no connection) gives the page's own question; a
+// refusal comes with status 200 and the server's text.
+function play(btn, blocks) {
+  if (!mock.loggedIn) { window.Nesine.Instances.LoginWrapper.DisplayLoginDialog(); return; }
+  btn.disabled = true;
+  fetch('/SporToto/Play', { method: 'POST', body: JSON.stringify({ sportotoCoupon: blocks }) }).then(function (r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }).then(function (res) {
+    var first = res.exceptionInfoList && res.exceptionInfoList[0];
+    if (res.statusCode === 200) showResult(false);
+    else if (res.RedirectUrl) location.href = '/kuponlarim/sportoto';
+    else if (first && first.code === 'ghost') showResult(true);
+    else dialog(first && first.message || ASK_IF_PLAYED);
+  }).catch(function () { dialog(ASK_IF_PLAYED); }).then(function () { btn.disabled = false; });
+}
+
+// The result view takes the place of the form.
+function showResult(ghost) {
+  snapshot.innerHTML = '<div class="result">' + (ghost ? '<div class="info"></div>' : '<i></i><h3>Kuponunuz oynanmıştır.</h3>') +
+    '<p>Bol Şanslar</p><a href="/sportoto/ProgramExistingCouponResult">Yeniden Oyna</a><a href="/sportoto">Yeni Kupon Yap</a>' +
+    '<a href="/kuponlarim/sportoto">Kuponlarıma Git</a></div>';
+  if (!ghost) return;
+  var info = snapshot.querySelector('.info');
+  // Like React: several text nodes in one element.
+  ["Kuponunuz oynanmak üzere Spor Toto Merkezi Bahis Sistemi'ne gönderilmiş ancak henüz cevap alınamamıştır. Bir süre sonra Hesabım",
+    ' ', '>', ' Kuponlarım bölümünden kuponunuzun oynanmadığını kontrol ediniz. Kuponunuz oynanmadığı taktirde kupon tutarı bakiyenize yansıtılacaktır.'
+  ].forEach(function (t) { info.appendChild(document.createTextNode(t)); });
 }
 
 function showSuccess() {

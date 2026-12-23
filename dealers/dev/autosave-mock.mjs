@@ -1,4 +1,5 @@
-// Runs the automatic saving of the built scripts against the mock pages in dev/mock (offline, synthetic):
+// Runs the automatic saving of the built scripts, and their watching of the user's own play, against the mock pages in
+// dev/mock (offline, synthetic):
 //
 //   node dealers/dev/autosave-mock.mjs            # every scenario
 //   node dealers/dev/autosave-mock.mjs misli      # only the scenarios whose name contains "misli"
@@ -62,6 +63,35 @@ function serve(site, server) {
     if (at === 'www.nesine.com/uyelik/giris' || u.pathname.includes('kuponlarim')) return html(route, '<!doctype html><p>mock</p>');
     if (u.pathname === '/favicon.ico') return route.fulfill({ status: 204 });
     if (u.pathname === '/mock/play') { server.playClicks++; return route.fulfill({ status: 204 }); }
+    if (at === 'www.nesine.com/SporToto/Play') {
+      server.playRequests++;
+      const how = server.play === 'held' ? await server.held : server.play;
+      const refused = (status, extra) => route.fulfill({ status, contentType: 'application/json',
+        body: JSON.stringify({ statusCode: status, exceptionInfoList: [{ code: '1', message: 'Bakiyeniz yetersiz.' }], ...extra }) });
+      if (how === 'lost') return route.abort('failed');
+      if (how === 'ghost') return json(route, { statusCode: 500, data: { B: '1' }, exceptionInfoList: [{ code: 'ghost' }] });
+      if (how === 'redirect') return json(route, { statusCode: 500, RedirectUrl: '/kuponlarim/sportoto' });
+      if (how === 'check') return json(route, { statusCode: 500, exceptionInfoList: [{}] });
+      if (how === 'refuse') return refused(200, { statusCode: 400 });
+      if (how === '400 body') return refused(400);
+      if (how === '400' || how === '500') return route.fulfill({ status: Number(how), body: '' });
+      return json(route, { statusCode: 200, data: { B: '1' } });
+    }
+    if (at === 'www.misli.com/api/web/v1/sportoto/purchase') {
+      server.playRequests++;
+      const how = server.play === 'held' ? await server.held : server.play;
+      const answer = (status, body) => route.fulfill({ status, contentType: 'application/json', body });
+      const no = JSON.stringify({ success: false, data: null, error: [{ code: 'misli.2', message: 'Bakiyeniz yetersiz.' }] });
+      if (how === 'hang') return undefined;
+      if (how === 'lost') return route.abort('failed');
+      if (how === 'refuse') return answer(200, no);
+      if (how === '400 body') return answer(400, no);
+      if (how === '500 refuse') return answer(500, no);
+      if (how === 'unauthorized') return answer(401, '{"success":false}');
+      if (how === '400' || how === '408' || how === '500') return answer(Number(how), '');
+      if (how === 'odd') return answer(200, '{"data":null}');
+      return answer(200, '{"success":true,"data":null}');
+    }
     if (at === 'st.nesine.com/v2/Program') return json(route, { d: { pNo: PROGRAM } });
     if (at === 'apivx.misli.com/api/web/v1/sportoto/active') return json(route, { data: { draw: { drawNumber: PROGRAM } } });
     if (at === 'www.nesine.com/v1/Calculate/CalculateWeb') {
@@ -108,7 +138,7 @@ function serve(site, server) {
 }
 
 async function open(browser, site, { mock = {}, server = {}, clock = false } = {}) {
-  const srv = { saved: [], saveRequests: 0, playClicks: 0, other: [], ...server };
+  const srv = { saved: [], saveRequests: 0, playRequests: 0, playClicks: 0, other: [], ...server };
   // A 'held' answer waits until the scenario says what it is: srv.release(how).
   srv.held = new Promise((resolve) => { srv.release = resolve; });
   const context = await browser.newContext(mock.desktop ? DESKTOP : PHONE);
@@ -120,7 +150,8 @@ async function open(browser, site, { mock = {}, server = {}, clock = false } = {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   if (clock) await page.clock.install();
-  const t = { site, page, context, server: srv, errors, clock };
+  // userClicks: how often the simulated user pressed a play or confirm control; the page must count no more than that.
+  const t = { site, page, context, server: srv, errors, clock, desktop: !!mock.desktop, userClicks: 0 };
   await load(t);
   return t;
 }
@@ -715,6 +746,444 @@ scenario('misli', 'desktop template: blocklist at the save button', { mock: { de
   check(!p.ok && p.reason === 'unsafe_button', 'prepare', p);
 });
 
+// ---- the user's own play ----
+// Only the simulated user (Playwright) presses the dealers' play and confirm controls.
+function playControls(t) {
+  if (t.site === 'nesine') {
+    return { first: '[data-test-id="actions"] button[title="Hemen Oyna"]', confirm: '[data-test-id="actions"] button[title="Onayla"]' };
+  }
+  const both = t.desktop ? '.STPlayBtn' : '.actionsFooter .btn-play';
+  return { first: both, confirm: both };
+}
+async function userPlayClick(t, which) {
+  t.userClicks++;
+  await t.page.click(playControls(t)[which]);
+}
+async function toPreview(t) {
+  await userPlayClick(t, 'first');
+  await t.page.waitForSelector(t.site === 'nesine' ? '[data-test-id="actions"] button[title="Onayla"]'
+    : '.superTototMobileWrap.preview, .STBtnWrap button.save-btn');
+}
+const confirmPlay = (t) => userPlayClick(t, 'confirm');
+// The window or view that tells the user what came of a play.
+const playEnd = (t) => t.page.waitForSelector(t.site === 'nesine' ? '#sportoto-snapshot .result, .x9f2' : '#mSportoto');
+const closeWindow = (t) => t.page.click(t.site === 'nesine' ? '.x9f2 button' : '#mSportoto .m-close');
+async function confirmAndSee(t) {
+  await confirmPlay(t);
+  await playEnd(t);
+}
+
+async function armedFill(t, c) {
+  const f = await fill(t, c);
+  check(f.ok, 'fill', f);
+  const w = await call(t, 'watch');
+  check(same(w, { ok: true }), 'watch', w);
+}
+function checkPlay(s, armed, outcome, message = null) {
+  check(s.armed === armed && s.outcome === outcome && s.message === message, 'play state', s);
+}
+async function expectState(t, armed, outcome, message = null) {
+  checkPlay(await state(t), armed, outcome, message);
+}
+// Like the app, asks until the outcome is there.
+async function untilOutcome(t, outcome) {
+  let s;
+  for (let i = 0; i < 200; i++) {
+    s = await state(t);
+    if (s.outcome === outcome) return s;
+    await new Promise((r) => setTimeout(r, 25));
+  }
+  check(false, 'no outcome ' + outcome, s);
+}
+const scriptClicks = (t) => t.page.evaluate(() => window.__mock.scriptClicks);
+const goTo = (t, path) => t.page.evaluate((p) => history.pushState({}, '', p), path);
+const refusedWatch = async (t, reason) => {
+  const w = await call(t, 'watch');
+  check(same(w, { ok: false, reason }), 'watch refused: ' + reason, w);
+  await expectStateUnarmed(t);
+};
+async function expectStateUnarmed(t) {
+  const s = await state(t);
+  check(s.armed === false, 'not armed', s);
+}
+// Puts an element with these words on the page, wrapped as asked, and gives back a way to take it off.
+const put = (t, html, at = 'body') => t.page.evaluate(([h, a]) => {
+  const d = document.createElement('div');
+  d.className = 'put';
+  d.innerHTML = h;
+  document.querySelector(a).appendChild(d);
+}, [html, at]);
+const takeOff = (t) => t.page.evaluate(() => document.querySelectorAll('.put').forEach((e) => e.remove()));
+
+const NESINE_CHECK = 'Beklenmeyen bir hata oluştu. Kuponlarım bölümünden kuponunuzun oynanıp oynanmadığını kontrol ediniz.';
+const NESINE_GHOST = ("Kuponunuz oynanmak üzere Spor Toto Merkezi Bahis Sistemi'ne gönderilmiş ancak henüz cevap alınamamıştır. " +
+  'Bir süre sonra Hesabım > Kuponlarım bölümünden kuponunuzun oynanmadığını kontrol ediniz. Kuponunuz oynanmadığı taktirde ' +
+  'kupon tutarı bakiyenize yansıtılacaktır.').slice(0, 200);
+
+for (const [site, mock, label] of [['nesine', {}, ''], ['misli', {}, ''], ['misli', { desktop: true }, 'desktop template: ']]) {
+  const play = (name, opts, run) => scenario(site, label + name, { ...opts, mock: { ...mock, ...opts.mock } }, run);
+
+  play('play: filled, watched, confirmed by the user: played; the script clicks and sends nothing', {}, async (t) => {
+    check((await fill(t, coupons(site)[0])).ok, 'fill');
+    const sent = [];
+    const note = (r) => sent.push(r.url());
+    t.page.on('request', note);
+    const clicks = await scriptClicks(t);
+    check(same(await call(t, 'watch'), { ok: true }), 'watch');
+    await expectState(t, true, null);
+    check((await state(t)).view === 'form', 'view');
+    check(sent.length === 0, 'watch and state send nothing', sent);
+    t.page.off('request', note);
+    await toPreview(t);
+    await expectState(t, true, null);
+    check((await state(t)).view === 'preview', 'preview in between');
+    await confirmAndSee(t);
+    await untilOutcome(t, 'played');
+    await expectState(t, true, 'played');
+    check((await state(t)).view === (site === 'nesine' ? 'other' : 'dialog'), 'view of the result');
+    check(await scriptClicks(t) === clicks, 'no script click');
+    check((await call(t, 'diag')).text.includes('armed=y outcome=played'), 'diag');
+    if (site === 'misli') {
+      await closeWindow(t);
+      await expectState(t, true, 'played');
+    }
+    check(t.server.playRequests === 1 && t.server.saveRequests === 0, 'one play, no save', t.server);
+  });
+
+  play('play: refused, then played on a second try', { server: { play: 'refuse' } }, async (t) => {
+    await armedFill(t, coupons(site)[0]);
+    await toPreview(t);
+    await confirmAndSee(t);
+    await expectState(t, true, null);
+    await closeWindow(t);
+    await expectState(t, true, null);
+    check((await state(t)).view === 'preview', 'the preview stays');
+    t.server.play = 'played';
+    await confirmAndSee(t);
+    await untilOutcome(t, 'played');
+    check(t.server.playRequests === 2, 'two play requests', t.server.playRequests);
+  });
+
+  // [the server's way, the outcome, the dealer's text]
+  const answers = site === 'nesine'
+    ? [['ghost', 'unknown', NESINE_GHOST], ['check', 'unknown', NESINE_CHECK], ['500', 'unknown', NESINE_CHECK],
+      ['lost', 'unknown', NESINE_CHECK], ['400', 'unknown', NESINE_CHECK], ['400 body', 'unknown', NESINE_CHECK], ['refuse', null, null]]
+    : [['500', 'unknown', null], ['408', 'unknown', null], ['lost', 'unknown', null], ['odd', 'unknown', null],
+      ['refuse', null, null], ['400', null, null], ['400 body', null, null], ['500 refuse', null, null], ['unauthorized', null, null]];
+  play('play: what each answer tells', {}, async (t) => {
+    for (const [how, outcome, message] of answers) {
+      await load(t);
+      t.server.play = how;
+      await armedFill(t, coupons(site)[0]);
+      await toPreview(t);
+      await confirmPlay(t);
+      // An answer of 401 ends the login in the real page; here only the window is missing then.
+      await playEnd(t);
+      const s = await state(t);
+      check(s.armed === true && s.outcome === outcome && s.message === message, 'answer ' + how, s);
+    }
+  });
+
+  play('play: unknown stays after a refusal and can still become played', { server: { play: site === 'nesine' ? 'check' : '500' } }, async (t) => {
+    const text = site === 'nesine' ? NESINE_CHECK : null;
+    await armedFill(t, coupons(site)[0]);
+    await toPreview(t);
+    await confirmAndSee(t);
+    await expectState(t, true, 'unknown', text);
+    await closeWindow(t);
+    await expectState(t, true, 'unknown', text);
+    t.server.play = 'refuse';
+    await confirmAndSee(t);
+    await expectState(t, true, 'unknown', text);
+    await closeWindow(t);
+    t.server.play = 'played';
+    await confirmAndSee(t);
+    await untilOutcome(t, 'played');
+    await expectState(t, true, 'played');
+  });
+
+  play('play: an unknown outcome is not lost to a refusal that comes before the app asks',
+    { server: { play: site === 'nesine' ? 'check' : '500' } }, async (t) => {
+      await armedFill(t, coupons(site)[0]);
+      await toPreview(t);
+      await confirmAndSee(t);
+      // Nesine tells it in the page only: the app has to have seen it.
+      if (site === 'nesine') await expectState(t, true, 'unknown', NESINE_CHECK);
+      await closeWindow(t);
+      t.server.play = 'refuse';
+      await confirmAndSee(t);
+      await expectState(t, true, 'unknown', site === 'nesine' ? NESINE_CHECK : null);
+    });
+
+  play('play: a reload ends the watch; the second coupon is watched anew', {}, async (t) => {
+    const list = coupons(site);
+    await armedFill(t, list[0]);
+    await toPreview(t);
+    await load(t);
+    await expectState(t, false, null);
+    await armedFill(t, list[0]);
+    await toPreview(t);
+    await confirmAndSee(t);
+    await untilOutcome(t, 'played');
+    await load(t);
+    await expectState(t, false, null);
+    await armedFill(t, list[1]);
+    await expectState(t, true, null);
+    await toPreview(t);
+    await confirmAndSee(t);
+    await untilOutcome(t, 'played');
+    check(t.server.playRequests === 2, 'two play requests', t.server.playRequests);
+  });
+
+  play('play: a result without watch is reported, not armed', {}, async (t) => {
+    check((await fill(t, coupons(site)[0])).ok, 'fill');
+    await expectState(t, false, null);
+    await toPreview(t);
+    await confirmAndSee(t);
+    await untilOutcome(t, 'played');
+    await expectState(t, false, 'played');
+  });
+
+  play('play: another path inside the page ends the watch', {}, async (t) => {
+    const [form, other] = site === 'nesine' ? ['/sportoto', '/sportoto/mac-sonuclari'] : ['/spor-toto', '/spor-toto/mac-sonuclari'];
+    await armedFill(t, coupons(site)[0]);
+    await goTo(t, other);
+    await expectState(t, false, null);
+    await goTo(t, form);
+    await expectState(t, false, null);
+    // Words of a played coupon on the other path are not about this play.
+    check(same(await call(t, 'watch'), { ok: true }), 'watch again');
+    await goTo(t, other);
+    const words = '<h3>Kuponunuz oynanmıştır.</h3>';
+    if (site === 'nesine') await put(t, words, '#sportoto-snapshot');
+    else await t.page.evaluate(() => { result.success = true; showResultWindow(); });
+    await expectState(t, false, 'played');
+    await takeOff(t);
+    if (site === 'misli') await closeWindow(t);
+    await goTo(t, form);
+    // A play that is known stays known when the user goes elsewhere.
+    check(same(await call(t, 'watch'), { ok: true }), 'watch a third time');
+    await toPreview(t);
+    await confirmAndSee(t);
+    await untilOutcome(t, 'played');
+    await goTo(t, other);
+    await expectState(t, true, 'played');
+  });
+
+  play('play: watch is refused when logged out, without the form and while another runs', {}, async (t) => {
+    const c = coupons(site)[0];
+    check((await fill(t, c)).ok, 'fill');
+    const both = await t.page.evaluate(() => Promise.all([window.__totoplan.autosave.watch(), window.__totoplan.autosave.watch()]));
+    check(same(both, [{ ok: true }, { ok: false, reason: 'busy' }]), 'one at a time', both);
+    await t.page.evaluate(() => { window.__mock.loggedIn = false; if (window.$nuxt) window.$nuxt.$auth.loggedIn = false; });
+    await refusedWatch(t, 'logged_out');
+    await load(t);
+    await armedFill(t, c);
+    await toPreview(t);
+    await refusedWatch(t, 'form_not_found');
+    await load(t);
+    await t.page.evaluate(() => { (document.getElementById('sportoto-snapshot') || document.getElementById('app')).innerHTML = ''; });
+    await refusedWatch(t, 'form_not_found');
+  });
+
+  if (site === 'nesine') {
+    play('play: watch is refused while an old result or question still shows', {}, async (t) => {
+      check((await fill(t, coupons(site)[0])).ok, 'fill');
+      await put(t, '<h3>Kuponunuz oynanmıştır.</h3>', '#sportoto-snapshot');
+      await refusedWatch(t, 'unexpected_page');
+      await takeOff(t);
+      await t.page.evaluate((x) => dialog(x), NESINE_CHECK);
+      await refusedWatch(t, 'unexpected_page');
+      await closeWindow(t);
+      check(same(await call(t, 'watch'), { ok: true }), 'watch');
+    });
+
+    play('play: the page moves to the played coupons: the new document knows nothing', { server: { play: 'redirect' } }, async (t) => {
+      await armedFill(t, coupons(site)[0]);
+      await toPreview(t);
+      await Promise.all([t.page.waitForURL('**/kuponlarim/sportoto'), confirmPlay(t)]);
+      await inject(t);
+      await expectState(t, false, null);
+    });
+
+    play('play: once played, a later question in the page does not take it back', {}, async (t) => {
+      await armedFill(t, coupons(site)[0]);
+      await toPreview(t);
+      await confirmAndSee(t);
+      await untilOutcome(t, 'played');
+      await t.page.evaluate((x) => { document.querySelector('#sportoto-snapshot').innerHTML = ''; dialog(x); }, NESINE_CHECK);
+      await expectState(t, true, 'played');
+    });
+
+    play('play: only the page\'s own words, visible, count', {}, async (t) => {
+      await armedFill(t, coupons(site)[0]);
+      for (const html of [
+        '<h3>Kuponunuzun oynanıp oynanmadığını kontrol ediniz.</h3>',
+        '<div class="modal" style="display:none">Kuponunuzun oynanıp oynanmadığını kontrol ediniz.</div>',
+      ]) {
+        await put(t, html);
+        await expectState(t, true, null);
+        await takeOff(t);
+      }
+      for (const html of [
+        '<h3>Kuponunuz oynanmadı.</h3>', '<h3>Kuponunuz oynanmamıştır.</h3>', '<h3>Kuponunuz oynanmak üzere gönderilmiştir.</h3>',
+        '<p>Kuponunuz oynanmıştır.</p>',
+        '<h3 style="display:none">Kuponunuz oynanmıştır.</h3>', '<div style="display:none"><h3>Kuponunuz oynanmıştır.</h3></div>',
+        '<div style="visibility:hidden"><h3>Kuponunuz oynanmıştır.</h3></div>', '<h3>Özet <span style="display:none">Kuponunuz oynanmıştır.</span></h3>',
+        '<p style="display:none">Henüz cevap alınamamıştır.</p>', '<p>Kuponunuz oynanmak üzere bekliyor.</p>',
+      ]) {
+        await put(t, html, '#sportoto-snapshot');
+        await expectState(t, true, null);
+        await takeOff(t);
+      }
+      await put(t, '<h2>KUPONUNUZ OYNANMIŞTIR.</h2>', '#sportoto-snapshot');
+      await expectState(t, true, 'played');
+    });
+
+    play('play: a coupon of the other game, played from the basket on the same page, counts for nothing', {}, async (t) => {
+      const basket = '<div id="nsn-basketCoupon"><div class="played"><h3>Kuponunuz Oynanmıştır</h3><p>Bol şanslar.</p></div></div>';
+      check((await fill(t, coupons(site)[0])).ok, 'fill');
+      await put(t, basket);
+      check(same(await call(t, 'watch'), { ok: true }), 'watch beside the other result');
+      await expectState(t, true, null);
+      await takeOff(t);
+      await expectState(t, true, null);
+      await toPreview(t);
+      await put(t, basket);
+      await expectState(t, true, null);
+      check((await state(t)).view === 'preview', 'the coupon still waits for the user');
+      check(t.server.playRequests === 0, 'nothing of ours was played', t.server);
+      // Our own play counts beside it.
+      await confirmAndSee(t);
+      await untilOutcome(t, 'played');
+    });
+  } else {
+    play('play: watch is refused while a window of the dealer is open, an old result too', {}, async (t) => {
+      check((await fill(t, coupons(site)[0])).ok, 'fill');
+      await t.page.evaluate(() => { result.success = true; showResultWindow(); });
+      await refusedWatch(t, 'dialog');
+      await closeWindow(t);
+      await t.page.evaluate(() => modal('m-contract', '<h2>Sözleşme</h2>'));
+      await refusedWatch(t, 'dialog');
+    });
+
+    play('play: only the page\'s own words, visible, in its result window count', {}, async (t) => {
+      await armedFill(t, coupons(site)[0]);
+      // The error window holds the success words too, hidden.
+      await t.page.evaluate(() => { result.error = ['Kuponunuz oynanmadı.']; showResultWindow(); });
+      await expectState(t, true, null);
+      await closeWindow(t);
+      await put(t, '<h3>Kuponunuz başarıyla oynanmıştır.</h3>');
+      await expectState(t, true, null);
+      await takeOff(t);
+      await t.page.evaluate(() => { result.success = true; showResultWindow(); });
+      const words = (text) => t.page.evaluate((x) => { document.querySelector('#mSportoto .successMsg').textContent = x; }, text);
+      for (const text of ['Kuponunuz oynanmadı.', 'Kuponunuz başarıyla oynanmadı.', 'Kuponunuz oynanmak üzere gönderildi.',
+        'Kuponunuzun oynanıp oynanmadığını kontrol ediniz.']) {
+        await words(text);
+        await expectState(t, true, null);
+      }
+      await words('Kuponunuz başarıyla oynanmıştır.');
+      for (const [where, style] of [['#mSportoto', 'display:none'], ['#mSportoto', 'visibility:hidden'],
+        ['#mSportoto .successWrapper', 'display:none']]) {
+        const before = await t.page.evaluate(([w, x]) => {
+          const e = document.querySelector(w);
+          const old = e.getAttribute('style') || '';
+          e.setAttribute('style', x);
+          return old;
+        }, [where, style]);
+        await expectState(t, true, null);
+        await t.page.evaluate(([w, x]) => document.querySelector(w).setAttribute('style', x), [where, before]);
+      }
+      await expectState(t, true, 'played');
+    });
+
+    play('play: the request reaches the page\'s own limit: unknown, with what the error window says',
+      { mock: { siteTimeout: 1000 }, server: { play: 'hang' } }, async (t) => {
+        const text = 'Beklenmedik bir hata oluştu. Lütfen daha sonra tekrar deneyin.';
+        await armedFill(t, coupons(site)[0]);
+        await toPreview(t);
+        await confirmAndSee(t);
+        await expectState(t, true, 'unknown', text);
+      });
+
+    play('play: the page\'s own answer alone tells of a success; the next watch forgets it', { mock: { noResultWindow: true } }, async (t) => {
+      const list = coupons(site);
+      await armedFill(t, list[0]);
+      await toPreview(t);
+      await confirmPlay(t);
+      await untilOutcome(t, 'played');
+      await expectState(t, true, 'played');
+      await armedFill(t, list[1]);
+      await expectState(t, true, null);
+      // Known from the answer even when the user has gone on before the app asks.
+      await toPreview(t);
+      await confirmPlay(t);
+      await t.page.waitForFunction(() => !document.querySelector('.superTototMobileWrap.preview, .save-btn'));
+      await goTo(t, '/spor-toto/kuponlarim');
+      await expectState(t, true, 'played');
+    });
+
+    play('play: an answer from before watch does not count', { mock: { noResultWindow: true } }, async (t) => {
+      const list = coupons(site);
+      await armedFill(t, list[0]);
+      await toPreview(t);
+      await load(t);
+      await armedFill(t, list[0]);
+      await t.page.evaluate(() => window.$nuxt.$axios.$post('sportoto/purchase', {}));
+      await expectState(t, true, 'played');
+      await load(t);
+      await armedFill(t, list[0]);
+      await t.page.evaluate(() => window.$nuxt.$axios.$post('sportoto/purchase', {}));
+      check(same(await call(t, 'watch'), { ok: true }), 'watch again');
+      await expectState(t, true, null);
+    });
+
+    play('play: a page whose interceptors cannot be listed: a success is still read', { mock: { noResultWindow: true, noHandlerList: true } }, async (t) => {
+      await armedFill(t, coupons(site)[0]);
+      await toPreview(t);
+      await confirmPlay(t);
+      await untilOutcome(t, 'played');
+    });
+
+    play('play: each request has its own answer', { server: { save: 'held' } }, async (t) => {
+      const list = coupons(site);
+      await armedFill(t, list[0]);
+      const p = await press(t, list[0]);
+      await expectState(t, true, null);
+      await t.page.evaluate(() => window.$nuxt.$axios.$post('sportoto/purchase', {}));
+      // Longer than the save takes to look for its answer again.
+      await t.page.waitForTimeout(700);
+      await stillWaiting(t, p);
+      await expectState(t, true, 'played');
+      t.server.release('silent');
+      checkAnswer(await p.answer, 'dealer_message', true, 'Kayıt yapılamadı.');
+    });
+  }
+
+  play('play: a save after a watch and a watch after a save in one document', {}, async (t) => {
+    const list = coupons(site);
+    const formAgain = async () => {
+      if (site === 'nesine') await t.page.evaluate(() => showForm());
+      else await further(t);
+    };
+    await armedFill(t, list[0]);
+    await saveOne(t, list[0]);
+    await expectState(t, true, null);
+    await formAgain();
+    await armedFill(t, list[1]);
+    await expectState(t, true, null);
+    await toPreview(t);
+    await confirmAndSee(t);
+    await untilOutcome(t, 'played');
+    if (site === 'misli') await closeWindow(t);
+    else await t.page.evaluate(() => showForm());
+    await saveOne(t, list[2]);
+    checkStored(t, [list[0], list[2]]);
+    check(t.server.playRequests === 1, 'one play request', t.server.playRequests);
+  });
+}
+
 // ---- run ----
 const only = process.argv[2];
 const list = scenarios.filter((s) => !only || (s.site + ': ' + s.name).includes(only));
@@ -731,9 +1200,10 @@ await Promise.all(Array.from({ length: 4 }, async () => {
     try {
       t = await open(browser, s.site, structuredClone(s.opts));
       await s.run(t);
-      // In every scenario: no play or confirm click, no request beyond the mock, no script error.
+      // In every scenario: no play or confirm click but the simulated user's, no request beyond the mock, no script error.
+      for (let k = 0; k < 40 && t.server.playClicks < t.userClicks; k++) await new Promise((r) => setTimeout(r, 25));
       const inPage = await t.page.evaluate(() => (window.__mock && window.__mock.playClicks) || []);
-      check(inPage.length === 0 && t.server.playClicks === 0, 'play clicks', [inPage, t.server.playClicks]);
+      check(inPage.length <= t.userClicks && t.server.playClicks === t.userClicks, 'play clicks', [inPage, t.server.playClicks, t.userClicks]);
       check(t.server.other.length === 0, 'other requests', t.server.other);
       check(t.errors.length === 0, 'page errors', t.errors);
     } catch (e) {

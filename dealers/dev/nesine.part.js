@@ -95,6 +95,9 @@
   var PLAYED = /kuponunuz oynanmıştır/;
   // Words of a saved coupon (not "kaydedilemedi" or "kaydedilmedi").
   var SAVED = /kaydedil(di|miş)/;
+  // What the page says when it cannot tell whether a coupon was played: in the result view, or in a dialog.
+  var NO_ANSWER_YET = /henüz cevap alınamamıştır/;
+  var CHECK_IF_PLAYED = /oynanıp oynanmadığını/;
   var ACTIONS = '#sportoto-snapshot [data-test-id="actions"] button';
 
   function actionButtons(title) {
@@ -140,6 +143,21 @@
     return all('h1, h2, h3, h4, h5', s).some(function (h) { return /başarıyla kaydedil/.test(lowerTr(h.textContent)); });
   }
 
+  // The page's own words about a play: its result view takes the place of the form, an open question comes there or in a
+  // dialog. A result elsewhere is not ours: the basket of the dealer's other game stands on the same page and uses the
+  // same words.
+  function playOutcome() {
+    var s = document.getElementById('sportoto-snapshot');
+    if (s && saying(all('h1, h2, h3, h4, h5', s), PLAYED)) return { at: 'played' };
+    var said = s && saying([s], NO_ANSWER_YET);
+    if (said) return { at: 'unknown', text: txt(said) };
+    if (!CHECK_IF_PLAYED.test(lowerTr(document.body.textContent))) return null;
+    var dialog = dialogEls().filter(function (e) { return saying([e], CHECK_IF_PLAYED); })[0];
+    if (dialog) return { at: 'unknown', text: dialogText(dialog) };
+    said = s && saying([s], CHECK_IF_PLAYED);
+    return said ? { at: 'unknown', text: txt(said) } : null;
+  }
+
   function viewState() {
     if (nameInput() || actionButtons('Onayla').length) return 'preview';
     if (savedView()) return 'saved';
@@ -149,6 +167,7 @@
   var AUTOSAVE = {
     login: loginState,
     view: viewState,
+    outcome: playOutcome,
     checked: function () {
       var inputs = all('input[id^="m-c-"]');
       return inputs.length ? inputs.filter(function (e) { return e.checked; }).length : null;

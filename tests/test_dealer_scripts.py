@@ -67,30 +67,43 @@ class ManifestTest(unittest.TestCase):
             self.assertLessEqual(d['max_columns'], 2500)
 
     def test_misli_uses_the_phone_template_with_the_default_user_agent(self):
-        # misli-3.js handles the phone template; the page's viewport is device-width, so a wide viewport would not help.
+        # misli-4.js handles the phone template; the page's viewport is device-width, so a wide viewport would not help.
         d = [x for x in load(MANIFEST)['dealers'] if x['id'] == 'misli'][0]
         self.assertEqual(d['user_agent'], 'default')
         self.assertNotIn('viewport_width', d)
-        self.assertTrue(d['script_url'].endswith('/misli-3.js'))
+        self.assertTrue(d['script_url'].endswith('/misli-4.js'))
 
     def test_autosave_only_for_nesine_and_misli(self):
         dealers = {d['id']: d for d in load(MANIFEST)['dealers']}
         self.assertEqual({i for i, d in dealers.items() if 'autosave' in d}, {'nesine', 'misli'})
-        self.assertEqual(dealers['nesine']['autosave'], {'saved_url': 'https://www.nesine.com/kuponlarim/sportoto-kayitli'})
+        self.assertEqual(dealers['nesine']['autosave'], {'saved_url': 'https://www.nesine.com/kuponlarim/sportoto-kayitli',
+                                                         'max_saved': 50,
+                                                         'played_url': 'https://www.nesine.com/kuponlarim/sportoto'})
+        # No limit of saved coupons is known for this one: the key is left out.
         self.assertEqual(dealers['misli']['autosave'],
-                         {'saved_url': 'https://www.misli.com/spor-toto/kuponlarim?type=spor-toto&status=SAVE'})
+                         {'saved_url': 'https://www.misli.com/spor-toto/kuponlarim?type=spor-toto&status=SAVE',
+                          'played_url': 'https://www.misli.com/spor-toto/kuponlarim?type=spor-toto'})
         for i in ('nesine', 'misli'):
             d = dealers[i]
-            u = urlparse(d['autosave']['saved_url'])
-            self.assertEqual(u.scheme, 'https')
-            self.assertIn(u.netloc, d['allowed_hosts'])
+            for key in ('saved_url', 'played_url'):
+                u = urlparse(d['autosave'][key])
+                self.assertEqual(u.scheme, 'https')
+                self.assertIn(u.netloc, d['allowed_hosts'])
             self.assertEqual(d['mode'], 'fill')
-        self.assertTrue(dealers['nesine']['script_url'].endswith('/nesine-2.js'))
+        self.assertTrue(dealers['nesine']['script_url'].endswith('/nesine-3.js'))
 
     def test_bad_autosave_is_refused_by_the_tool(self):
         good = {'id': 'x', 'mode': 'fill', 'allowed_hosts': ['www.example.com']}
         sm.check_autosave(good)
         sm.check_autosave(dict(good, autosave={'saved_url': 'https://www.example.com/saved'}))
+        saved = {'saved_url': 'https://www.example.com/saved'}
+        for more in ({'max_saved': 1}, {'max_saved': 1000}, {'played_url': 'https://www.example.com/played?type=x'}):
+            sm.check_autosave(dict(good, autosave=dict(saved, **more)))
+        for more in ({'max_saved': 0}, {'max_saved': 1001}, {'max_saved': '50'}, {'max_saved': 50.0}, {'max_saved': True},
+                     {'max_saved': None}, {'played_url': 'http://www.example.com/played'},
+                     {'played_url': 'https://other.example.com/played'}, {'played_url': ''}, {'played_url': None}):
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit, msg=more):
+                sm.check_autosave(dict(good, autosave=dict(saved, **more)))
         for bad in (dict(good, autosave={'saved_url': 'http://www.example.com/saved'}),
                     dict(good, autosave={'saved_url': 'https://other.example.com/saved'}),
                     dict(good, autosave={}),
@@ -131,8 +144,14 @@ class SavingScriptTest(unittest.TestCase):
 
     # The only functions that may click: the guarded helper of the saving, and the sign boxes and tabs of fill().
     CLICKERS = {
-        'nesine-2.js': {'safeClick', 'clearAll', 'setBlock'},
-        'misli-3.js': {'safeClick', 'clearAll', 'setBlockDesktop', 'gotoTab', 'applyPhone'},
+        'nesine-3.js': {'safeClick', 'clearAll', 'setBlock'},
+        'misli-4.js': {'safeClick', 'clearAll', 'setBlockDesktop', 'gotoTab', 'applyPhone'},
+    }
+    # The versions before, which installed apps still load, and how often each new one may click: no more than they did.
+    BEFORE = {'nesine-3.js': 'nesine-2.js', 'misli-4.js': 'misli-3.js'}
+    KEPT = {
+        'nesine-2.js': 'e9c335866a18375c859b5ad55ecedb487aaab7e83eec2855d44964d786a92459',
+        'misli-3.js': '741b3cab43942506a05c1688897ecd2bb4d4948c9d7c62a19c4ca7409f86a655',
     }
 
     def text(self, name):
@@ -162,6 +181,35 @@ class SavingScriptTest(unittest.TestCase):
             self.assertEqual(shared.count('.click('), 1, name)
             self.assertNotIn('.click(', own, name)
             self.assertNotIn('MouseEvent', text, name)
+
+    def test_no_click_was_added(self):
+        for name, before in self.BEFORE.items():
+            self.assertEqual(self.text(name).count('.click('), self.text(before).count('.click('), name)
+
+    def test_earlier_versions_stay_as_they_were(self):
+        for name, sha in self.KEPT.items():
+            self.assertEqual(sm.sha256_file(os.path.join(DEALERS, name)), sha, name)
+
+    def test_header_says_what_the_script_does(self):
+        for name in self.CLICKERS:
+            header = self.text(name).split('*/')[0]
+            self.assertIn('Version %s. GENERATED' % name.split('-')[1].split('.')[0], header)
+            self.assertIn('watch() and diag()', header)
+            self.assertIn("the coupon the user then confirms is played", header)
+
+    def test_watching_only_reads(self):
+        # Watching the user's own play, in the shared part and in the dealer's: no click and no request.
+        for name, start, end in (('nesine-3.js', 'function playOutcome(', 'function viewState('),
+                                 ('misli-4.js', 'function notePlay(', 'function hookAnswers('),
+                                 ('misli-4.js', 'function resultPart(', 'function couponMismatch('),
+                                 ('nesine-3.js', "// ---- the user's own play ----", "// ---- end of the user's own play ----"),
+                                 ('misli-4.js', "// ---- the user's own play ----", "// ---- end of the user's own play ----")):
+            text = self.text(name)
+            at = text.index(start)
+            part = text[at:text.index(end, at)]
+            for word in ('click', '.tap(', 'fetch(', 'getJson', 'XMLHttpRequest', '.post(', '$post', 'location.assign',
+                         'location.href', 'sessionStorage', 'dispatchEvent'):
+                self.assertNotIn(word, part, '%s %s: %s' % (name, start, word))
 
     def test_nothing_forbidden(self):
         for name in self.CLICKERS:

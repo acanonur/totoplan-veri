@@ -10,11 +10,11 @@ const root = path.join(here, '..');
 const core = fs.readFileSync(path.join(here, 'core.part.js'), 'utf8');
 const autosave = fs.readFileSync(path.join(here, 'autosave.part.js'), 'utf8');
 // Bump a dealer's version after a change that must reach installed apps. The output file name carries the version
-// (nesine-3.js), so also change script_url in manifest.template.json.
+// (nesine-4.js), so also change script_url in manifest.template.json.
 const dealers = {
-  nesine: { version: 2, autosave: true, what: 'Nesine Spor Toto coupon page (https://www.nesine.com/sportoto)' },
+  nesine: { version: 3, autosave: true, what: 'Nesine Spor Toto coupon page (https://www.nesine.com/sportoto)' },
   bilyoner: { version: 1, what: 'Bilyoner Spor Toto coupon page (https://www.bilyoner.com/spor-toto)' },
-  misli: { version: 3, autosave: true, what: 'Misli Spor Toto coupon page, phone template (tabs) and desktop table (https://www.misli.com/spor-toto)' },
+  misli: { version: 4, autosave: true, what: 'Misli Spor Toto coupon page, phone template (tabs) and desktop table (https://www.misli.com/spor-toto)' },
   iddaa: { version: 1, what: 'iddaa.com Spor Toto coupon page (https://www.iddaa.com/spor-toto)' },
   birebin: { version: 1, what: 'Birebin Spor Toto coupon page (https://www.birebin.com/spor-toto-oyna)' },
 };
@@ -27,12 +27,15 @@ const plain = {
 };
 const saving = {
   api: `It defines window.__totoplan = { version, dealer, check(), clear(), fill(coupon), autosave }. autosave has state(),
- * openLogin(), prepare(coupon), confirm(coupon), next(), abort() and diag(). All functions return Promises.`,
+ * openLogin(), prepare(coupon), confirm(coupon), next(), abort(), watch() and diag(). All functions return Promises.`,
   does: ` * It clicks the sign boxes (and sets the multiplier to 1). When the app asks, it also writes the coupon name and presses
  * the dealer's own save button, once per coupon. It never clicks a play, confirm or payment button and never logs in
  * (on the user's tap it only opens the dealer's login). It never reads sign-in fields or cookies, and no stored data
  * except the dealer's own coupon draft where noted. Itself it sends only plain GET requests for the public programme
- * number; saving is done by the page's own buttons.`,
+ * number; saving is done by the page's own buttons.
+ * After a fill, watch() makes state() tell whether the coupon the user then confirms is played: it reads the page's own
+ * words about it (and, where the dealer part says so, the success flag of the answer to the page's own purchase request),
+ * clicks nothing and sends nothing.`,
   end: () => `  window.__totoplan = withAutosave(makeApi(ADAPTER, VERSION, DEALER), AUTOSAVE);`,
 };
 for (const [id, { version: VERSION, what, autosave: saves }] of Object.entries(dealers)) {

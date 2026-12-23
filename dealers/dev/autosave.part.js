@@ -1,6 +1,7 @@
   // ---- automatic saving (only in the scripts of dealers that save coupons) ----
   // A dealer part gives AUTOSAVE; withAutosave adds window.__totoplan.autosave. Every click made here goes through
-  // safeClick, and nothing runs until one of the functions is called.
+  // safeClick, and nothing runs until one of the functions is called. The same object watches whether the coupon the
+  // user confirms is played: that only reads.
   var BLOCKED_WORDS = /oyna|onayla|devam|öde|para yat[ıi]r|sat[ıi]n al/;
   var BLOCKED_CLASSES = ['btn-play', 'STPlayBtn'];
 
@@ -67,6 +68,19 @@
     if (s.display === 'none' || s.visibility === 'hidden') return false;
     var b = el.getBoundingClientRect();
     return b.width > 0 && b.height > 0;
+  }
+
+  // The deepest visible element among els and inside them whose text says re, or null. A hidden one never speaks.
+  function saying(els, re) {
+    function says(e) { return re.test(lowerTr(e.textContent)); }
+    for (var i = 0; i < els.length; i++) {
+      if (!says(els[i])) continue;
+      var found = [els[i]].concat(all('*', els[i])).filter(function (e) {
+        return says(e) && !Array.prototype.some.call(e.children, says) && visible(e);
+      })[0];
+      if (found) return found;
+    }
+    return null;
   }
 
   // Visible dialog-like elements that have text: by role or class name, and large fixed overlays.
@@ -204,12 +218,57 @@
       try { return fn(); } catch (e) { return fallback; }
     }
 
+    // ---- the user's own play ----
+    // Set by watch() for the coupon now on the page: {path, outcome, message}. A new document knows nothing of it.
+    var play = null;
+
+    function oneLine(s) { return String(s || '').replace(/\s+/g, ' ').trim().slice(0, 200) || null; }
+
+    // What became of a play: {at: 'played'}, {at: 'unknown', text} or null. A.outcome() reads the page as it is now,
+    // A.answered() the page's own answer since watch(). While watching, the result is kept: "played" is final.
+    function look() {
+      var shown = read(A.outcome, null);
+      if (!play) return shown;
+      // On another path the form was left: only the page's own answer still speaks of this play.
+      var moved = location.pathname !== play.path;
+      var here = moved ? null : shown, answer = A.answered ? read(A.answered, null) : null;
+      var now = answer && answer.at === 'played' ? answer : here && here.at === 'played' ? here : here || answer;
+      if (now && play.outcome !== 'played') {
+        play.outcome = now.at;
+        play.message = now.at === 'unknown' ? oneLine(now.text) || play.message : null;
+      }
+      if (!play.outcome && moved) {
+        play = null;
+        return shown;
+      }
+      return play.outcome ? { at: play.outcome, text: play.message } : null;
+    }
+
+    // Called with the filled form on the screen, before the user takes over.
+    function startWatching() {
+      play = null;
+      if (read(A.login, 'unknown') === 'out') return { ok: false, reason: 'logged_out' };
+      var view = read(A.view, 'other');
+      if (view === 'dialog') return { ok: false, reason: 'dialog' };
+      if (view !== 'form') return { ok: false, reason: 'form_not_found' };
+      // A result that already shows belongs to an earlier coupon.
+      if (read(A.outcome, null)) return { ok: false, reason: 'unexpected_page' };
+      if (A.listen) A.listen();
+      play = { path: location.pathname, outcome: null, message: null };
+      return { ok: true };
+    }
+    // ---- end of the user's own play ----
+
     function state() {
+      var seen = read(look, null);
       return Promise.resolve({
         ok: true,
         login: read(A.login, 'unknown'),
         view: read(A.view, 'other'),
-        checked: read(A.checked, null)
+        checked: read(A.checked, null),
+        armed: !!play,
+        outcome: seen ? seen.at : null,
+        message: seen && seen.at === 'unknown' ? oneLine(seen.text) : null
       });
     }
 
@@ -231,9 +290,11 @@
     function diag() {
       var parts = read(A.parts, { has: {}, buttons: [], dialogs: [] });
       var has = Object.keys(parts.has).map(function (k) { return k + '=' + (parts.has[k] ? 'y' : 'n'); }).join(' ');
+      var seen = read(look, null);
       var text = [
         api.dealer + '-' + api.version + ' ' + location.pathname,
         'login=' + read(A.login, 'unknown') + ' view=' + read(A.view, 'other'),
+        'armed=' + (play ? 'y' : 'n') + ' outcome=' + (seen ? seen.at : 'none'),
         has,
         'buttons: ' + parts.buttons.join(' | '),
         'dialogs: ' + parts.dialogs.join(' | ').slice(0, 160)
@@ -256,6 +317,7 @@
       }, failConfirm),
       next: exclusive(function (run) { return A.next(run); }, failNext),
       abort: abort,
+      watch: exclusive(startWatching, failPlain),
       diag: diag
     };
     return api;

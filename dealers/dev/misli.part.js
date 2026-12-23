@@ -200,6 +200,9 @@
   // page's own way into the preview is the play button (span.btn-play, "Hemen Oyna" then "Onayla"), which this script
   // never clicks: it enters the preview through the page's own Vue component instead, or stops.
   var SAVE_REQUEST = 'create-saved-st-coupon';
+  // The request of the page's own play, made by the user, and the words of its result window.
+  var PLAY_REQUEST = 'sportoto/purchase';
+  var PLAYED = /başarıyla oynanmıştır/;
   var COLUMN_NAMES = ['A', 'B', 'C', 'D', 'E'];
 
   function saveDialog() { var d = document.getElementById('SporTototSave'); return d && visible(d) ? d : null; }
@@ -265,8 +268,43 @@
     return n;
   }
 
-  // Keeps what the server answered to a save. Installed once per document, and only passes every answer on.
-  function hookSaveAnswers() {
+  // What the play request ended with: 'played', 'refused' or 'unknown' (no answer that says no). A later refusal does
+  // not take back a success or an open question.
+  function notePlay(config, response, failed) {
+    try {
+      if (!config || String(config.url).indexOf(PLAY_REQUEST) < 0) return;
+      var data = response && response.data, status = response && response.status, ok = data && data.success;
+      var how = ok === false ? 'refused' : !failed ? (ok === true ? 'played' : 'unknown')
+        : !response || status === 408 || status >= 500 ? 'unknown' : 'refused';
+      var h = window.__totoplanSave;
+      h.latest = how;
+      if (how === 'played' || !h.play || h.play === 'refused') h.play = how;
+    } catch (e) { /* the page's own handling must not be disturbed */ }
+  }
+
+  // The page's own first handler swallows a failed request, so the play request is also noted just before it. The handler
+  // keeps its place and gets and gives what it did.
+  function noteBeforePage(manager) {
+    var list = manager.handlers, i = 0;
+    if (!Array.isArray(list)) return;
+    while (i < list.length && !list[i]) i++;
+    var first = list[i];
+    if (!first) return;
+    list[i] = Object.assign({}, first, {
+      fulfilled: function (res) {
+        notePlay(res && res.config, res, false);
+        return first.fulfilled ? first.fulfilled(res) : res;
+      },
+      rejected: function (err) {
+        notePlay(err && err.config, err && err.response, true);
+        return first.rejected ? first.rejected(err) : Promise.reject(err);
+      }
+    });
+  }
+
+  // Keeps what the server answered to a save (last) and to a play (play). Installed once per document, and only passes
+  // every answer on.
+  function hookAnswers() {
     if (window.__totoplanSave) return;
     var ax = window.$nuxt && window.$nuxt.$axios;
     if (!ax || !ax.interceptors || !ax.interceptors.response) return;
@@ -283,11 +321,45 @@
       } catch (e) { /* the page's own handling must not be disturbed */ }
     }
     try {
-      window.__totoplanSave = { last: null };
+      window.__totoplanSave = { last: null, play: null };
+      noteBeforePage(ax.interceptors.response);
       ax.interceptors.response.use(
-        function (res) { note(res && res.config, res && res.data, false); return res; },
-        function (err) { note(err && err.config, err && err.response && err.response.data, true); return Promise.reject(err); });
+        function (res) {
+          note(res && res.config, res && res.data, false);
+          notePlay(res && res.config, res, false);
+          return res;
+        },
+        function (err) {
+          note(err && err.config, err && err.response && err.response.data, true);
+          notePlay(err && err.config, err && err.response, true);
+          return Promise.reject(err);
+        });
     } catch (e) { delete window.__totoplanSave; }
+  }
+
+  // ---- the user's own play ----
+  // The page shows the result in a window that always holds both a success and an error part, one of them hidden.
+  function resultPart(sel) {
+    var w = document.getElementById('mSportoto');
+    return w && visible(w) ? all(sel, w) : [];
+  }
+  // What the visible error window says, if anything.
+  function errorWindowText() {
+    var e = errorPopup();
+    if (e) return popupText(e);
+    return resultPart('.errorWrapper .successMsg').filter(visible).map(txt).join(' ');
+  }
+  function playShown() { return saying(resultPart('.successWrapper'), PLAYED) ? { at: 'played' } : null; }
+  function playAnswered() {
+    var h = window.__totoplanSave;
+    if (h && h.play === 'played') return { at: 'played' };
+    // The window speaks of the latest request: after a later one its words are not about the open question.
+    return h && h.play === 'unknown' ? { at: 'unknown', text: h.latest === 'unknown' ? errorWindowText() : '' } : null;
+  }
+  // Ready for the next play: an earlier answer is forgotten.
+  function listenForPlay() {
+    hookAnswers();
+    if (window.__totoplanSave) window.__totoplanSave.play = null;
   }
 
   // The same object the page's own play() builds. Returns why it does not fit the coupon, or null.
@@ -367,6 +439,9 @@
     login: loginState,
     view: viewState,
     checked: checkedSigns,
+    outcome: playShown,
+    answered: playAnswered,
+    listen: listenForPlay,
 
     // Opens the dealer's own login dialog (the header button is hidden on the phone page, a click still works).
     openLogin: function (run) {
@@ -386,7 +461,7 @@
       // A window of the dealer in the way: the app lets the user close it, then tries again.
       if (viewState() === 'dialog') return fail('open', 'dialog');
       if (viewState() !== 'form') return fail('open', 'form_not_found');
-      hookSaveAnswers();
+      hookAnswers();
       var reason = isDesktop() ? previewDesktop(c) : previewPhone(c);
       if (reason) return fail('open', reason);
       var tries = 0;
@@ -442,7 +517,7 @@
       if (successText()) return fail('unexpected_page', true);
       var buttons = all('#SporTototSave .btnWrap button').filter(function (b) { return txt(b) === 'Kaydet' && !b.disabled; });
       if (buttons.length !== 1) return fail('save_not_found', true);
-      hookSaveAnswers();
+      hookAnswers();
       if (window.__totoplanSave) window.__totoplanSave.last = null;
       if (errorPopup()) return fail('dealer_message', true, popupText(errorPopup()));
       if (!run.tap(buttons[0])) return fail(run.refusal(), true);

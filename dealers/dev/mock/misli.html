@@ -1,7 +1,8 @@
 <!doctype html>
 <!-- A small self-written stand-in for Misli's Spor Toto page (phone and desktop template), for dev/autosave-mock.mjs. Not a
      copy of the dealer's page: only the ids, classes, Vue objects and behaviour the script relies on.
-     Scenario: window.__mock, set before the page loads. -->
+     Scenario: window.__mock, set before the page loads.
+     The play path as the page has it: "Hemen Oyna" (or "Oyna"), the preview with "Onayla", then the result window. -->
 <html lang="tr">
 <head>
 <meta charset="utf-8">
@@ -22,7 +23,9 @@
 <div id="modals"></div>
 <script>
 'use strict';
-var mock = window.__mock = Object.assign({ loggedIn: true, desktop: false, lazyMisses: 1, playClicks: [], loginSubmits: 0 }, window.__mock || {});
+var mock = window.__mock = Object.assign({ loggedIn: true, desktop: false, lazyMisses: 1, playClicks: [], scriptClicks: 0, loginSubmits: 0 }, window.__mock || {});
+// Clicks made by a script (not by the user), for the scenarios that must see none.
+document.addEventListener('click', function (e) { if (!e.isTrusted) mock.scriptClicks++; }, true);
 var SIGNS = ['MS1', 'MSX', 'MS2'];
 var NAMES = ['A', 'B', 'C', 'D', 'E'];
 
@@ -43,22 +46,24 @@ function columns(rows) { return Object.values(rows).reduce(function (p, r) { ret
 function later(fn) { setTimeout(fn, 0); } // Vue renders after the event
 
 // ---- fake $nuxt with an axios that runs its interceptors ----
-var responseHandlers = [];
+var responseHandlers = []; // as axios keeps them: {fulfilled, rejected}, run in this order for every answer
 var axios = {
-  interceptors: { response: { use: function (ok, fail) { responseHandlers.push([ok, fail]); return responseHandlers.length - 1; } } },
+  interceptors: { response: { handlers: responseHandlers, use: function (ok, fail) { responseHandlers.push({ fulfilled: ok, rejected: fail }); return responseHandlers.length - 1; } } },
   $post: function (url, body) {
     var config = { url: url, baseURL: '/api/web/v1/' };
     var limit = new AbortController(), timedOut = false;
     var timer = setTimeout(function () { timedOut = true; limit.abort(); }, mock.siteTimeout || 30000);
     var p = fetch(config.baseURL + url, { method: 'POST', body: JSON.stringify(body), signal: limit.signal }).then(function (r) {
-      return r.json().then(function (data) {
+      return r.text().then(function (text) {
+        var data = text;
+        try { data = JSON.parse(text); } catch (e) { /* as axios: the text itself */ }
         var res = { config: config, data: data, status: r.status };
         if (r.ok) return res;
         return Promise.reject({ config: config, response: res });
       });
     }).catch(function (e) { return Promise.reject(e && e.config ? e : { config: config, timeout: timedOut }); })
       .finally(function () { clearTimeout(timer); });
-    responseHandlers.forEach(function (h) { p = p.then(h[0], h[1]); });
+    responseHandlers.forEach(function (h) { if (h) p = p.then(h.fulfilled, h.rejected); });
     return p.then(function (res) { return res && res.data; });
   }
 };
@@ -69,6 +74,8 @@ axios.interceptors.response.use(function (res) { return res; }, function (e) {
   if (e && e.timeout) errorPopup('Beklenmedik bir hata oluştu. Lütfen daha sonra tekrar deneyin.');
   return undefined;
 });
+// noHandlerList: an HTTP client that does not let its interceptors be seen.
+if (mock.noHandlerList) delete axios.interceptors.response.handlers;
 window.$nuxt = { $auth: { loggedIn: !!mock.loggedIn }, $axios: axios };
 if (mock.noNuxtAuth) delete window.$nuxt.$auth;
 if (mock.breakLayout === 'nuxt') window.$nuxt = undefined;
@@ -180,6 +187,43 @@ function couponSave() {
   }).catch(function () { /* the site shows nothing */ });
 }
 
+// ---- play: only the user presses these ----
+// The result window; its two parts are always both there, one of them hidden (v-show). The state stays when it is closed
+// with its cross, and is reset by "YENİ KUPON YAP".
+var result = { success: false, error: [] };
+function showResultWindow() {
+  if (mock.noResultWindow) return;
+  var o = modal('mSportoto', '<div class="m-close">X</div><div class="m-body"><div class="successWrapper"><img alt="">' +
+    '<span class="successMsg">Kuponunuz başarıyla oynanmıştır.</span><div class="successHref">' +
+    '<a href="/spor-toto/kuponlarim?type=spor-toto"><span>KUPONLARIMA GİT</span></a><button type="submit" data-do="new">YENİ KUPON YAP</button>' +
+    '</div></div><div class="errorWrapper"><img alt=""></div></div>');
+  result.error.forEach(function (m) {
+    var line = el('<span class="successMsg"></span>');
+    line.textContent = m;
+    o.querySelector('.errorWrapper').appendChild(line);
+  });
+  o.querySelector('.successWrapper').style.display = result.success ? '' : 'none';
+  o.querySelector('.errorWrapper').style.display = result.success ? 'none' : '';
+  o.querySelector('.m-close').onclick = function () { o.remove(); };
+  o.querySelector('[data-do="new"]').onclick = function () { result.success = false; result.error = []; o.remove(); };
+}
+// The second press of the play button. clear empties the form and leaves the preview.
+var buying = false;
+function buy(data, clear) {
+  if (buying) return;
+  buying = true;
+  axios.$post('sportoto/purchase', { amount: data.couponAmountTotal, drawId: data.drawid }).then(function (body) {
+    var r = body && body.data != null ? body.data : body;
+    // A swallowed failure leaves no answer: reading it throws, and the page shows an error without words.
+    result.success = !!r.success;
+    result.error = r.success ? [] : (r.error || []).map(function (e) { return e.message; });
+    if (r.success) clear();
+  }).catch(function () { result.success = false; result.error = []; }).then(function () {
+    buying = false;
+    showResultWindow();
+  });
+}
+
 // ---- phone template ----
 function phone() {
   var v = {
@@ -270,7 +314,14 @@ function phone() {
       footer.appendChild(disk);
     }
     var play = el('<span class="btn-play active">' + (v.preview ? 'Onayla' : 'Hemen Oyna') + '</span>');
-    play.onclick = function () { if (!v.preview) m.$emit('updatePreview', true); };
+    play.onclick = function () {
+      if (!v.preview) { m.$emit('updatePreview', true); return; }
+      buy(v.STCoupon, function () {
+        NAMES.forEach(function (n) { v.playingCoupons[n].columnSelections = emptyRows(); });
+        v.preview = false;
+        v.updateCouponData();
+      });
+    };
     footer.appendChild(play);
   }
   v.updateCouponData();
@@ -325,7 +376,15 @@ function desktop() {
   var select = root.querySelector('select');
   select.addEventListener('change', function () { v.couponMisli = Number(select.value); v.calcCouponAmount(); });
   root.querySelector('.comeBackPreview').onclick = function () { v.preview = false; };
-  root.querySelector('.STPlayBtn').onclick = function () { v.preview = true; };
+  root.querySelector('.STPlayBtn').onclick = function () {
+    if (!v.preview) { v.preview = true; return; }
+    buy(v.STCoupon, function () {
+      NAMES.forEach(function (n) { v['playingCoupon' + n].columnSelections = Object.assign({}, emptyRows()); });
+      root.querySelectorAll('input[type=checkbox]').forEach(function (i) { i.checked = false; });
+      v.preview = false;
+      v.calcCouponAmount();
+    });
+  };
   var preview = false;
   Object.defineProperty(v, 'preview', { get: function () { return preview; }, set: function (x) { preview = x; later(render); } });
 
