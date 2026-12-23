@@ -67,25 +67,6 @@ def script_path(dealer, folder):
     return os.path.join(folder, name)
 
 
-def check_autosave(d):
-    """'autosave' is optional: only for a fill dealer, with an https saved_url on one of its allowed hosts. Optional in it:
-    max_saved (1..1000, how many coupons the dealer keeps saved) and played_url (like saved_url)."""
-    if 'autosave' not in d:
-        return
-    a = d['autosave']
-
-    def allowed(url):
-        u = urlparse(str(url))
-        return u.scheme == 'https' and u.netloc in d['allowed_hosts']
-
-    if d['mode'] != 'fill' or not isinstance(a, dict) or not allowed(a.get('saved_url', '')):
-        die('bad autosave for ' + d['id'])
-    if 'max_saved' in a and not (type(a['max_saved']) is int and 1 <= a['max_saved'] <= 1000):
-        die('bad max_saved for ' + d['id'])
-    if 'played_url' in a and not allowed(a['played_url']):
-        die('bad played_url for ' + d['id'])
-
-
 def build_manifest(template_path, folder, generated_at):
     with open(template_path, 'r', encoding='utf-8') as f:
         m = json.load(f)
@@ -108,7 +89,6 @@ def build_manifest(template_path, folder, generated_at):
             d.pop('script_sha256', None)
         else:
             die('bad mode for ' + d['id'])
-        check_autosave(d)
     return m
 
 

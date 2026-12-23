@@ -1,0 +1,240 @@
+<!doctype html>
+<!-- A small self-written stand-in for iddaa.com's Spor Toto page (phone and desktop template), for dev/play-mock.mjs. Not a
+     copy of the dealer's page: only the ids, attributes, words and behaviour the script relies on.
+     Scenario: window.__mock, set before the page loads.
+     The play path as the page has it: "Onayla", the confirm step with "Hemen Oyna", then the result view or a dialog. -->
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock iddaa.com</title>
+<style>
+  body { font: 12px sans-serif; margin: 0; padding-bottom: 160px; }
+  h2, h4, p { margin: 4px; }
+  .fixed { position: fixed; background: #fff; }
+  .inset-0 { inset: 0; }
+  .bar { bottom: 0; left: 0; right: 0; }
+  #common-dialog { background: rgba(0,0,0,.5); z-index: 9; }
+  #common-dialog > div { background: #fff; margin: 40% 20px; padding: 16px; }
+  .login-sheet { bottom: 0; left: 0; right: 0; height: 60%; z-index: 9; }
+</style>
+</head>
+<body>
+<div id="page"></div>
+<div id="steps"></div>
+<script>
+'use strict';
+var mock = window.__mock = Object.assign({ loggedIn: true, desktop: false, playClicks: [], scriptClicks: 0 }, window.__mock || {});
+var CODES = ['1', '0', '2'];
+var BLOCKS = ['A', 'B', 'C', 'D'];
+// The steps of both templates, as the page keeps them: the form's signs survive all of them.
+var coupon = BLOCKS.map(function () { return emptyBlock(); });
+var multiplier = 1, active = 0, step = 'form', playing = false;
+
+// Clicks made by a script (not by the user), for the scenarios that must see none.
+document.addEventListener('click', function (e) { if (!e.isTrusted) mock.scriptClicks++; }, true);
+// Every click on a play or confirm control is recorded, whatever the page does with it.
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('button');
+  if (!b || !/oyna|onayla/.test(b.textContent.toLocaleLowerCase('tr'))) return;
+  mock.playClicks.push(b.textContent);
+  fetch('/mock/play', { method: 'POST', body: b.textContent });
+}, true);
+
+function emptyBlock() { return Array.from({ length: 15 }, function () { return [false, false, false]; }); }
+function el(html) { var t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; }
+function columns() {
+  return coupon.reduce(function (sum, block) {
+    return sum + block.reduce(function (p, row) { return p * row.filter(Boolean).length; }, 1);
+  }, 0);
+}
+function button(text, onclick, label) {
+  var b = document.createElement('button');
+  b.type = 'button';
+  if (label) b.setAttribute('aria-label', label);
+  if (text) b.textContent = text; else b.innerHTML = '<svg width="12" height="12"></svg>';
+  b.onclick = onclick;
+  return b;
+}
+function setMultiplier(value) { multiplier = Number(value) || 1; render(); }
+function toggle(b, r, s) { coupon[b][r][s] = !coupon[b][r][s]; setTimeout(render, 0); } // React renders after the event
+function clearCoupon() { coupon = BLOCKS.map(function () { return emptyBlock(); }); multiplier = 1; }
+function go(next) { step = next; render(); }
+
+function summary(priceLabel) {
+  return '<div><span>Kolon Adedi</span><span>' + columns() + '</span></div>' +
+    '<div><span>' + priceLabel + '</span><span>' + (columns() * multiplier * 10).toLocaleString('tr-TR') + ' TL</span></div>';
+}
+
+// ---- the page's own dialogs ----
+function dialog(kind, title, message, buttons) {
+  closeDialog();
+  var d = el('<div id="common-dialog" class="fixed inset-0"><div><svg width="12" height="12"></svg><div class="body">' +
+    '<img alt="' + kind + '"><div></div><p></p><div class="buttons"></div></div></div></div>');
+  d.querySelector('.body > div').textContent = title;
+  d.querySelector('p').textContent = message;
+  (buttons || [button('Kapat', closeDialog)]).forEach(function (b) { d.querySelector('.buttons').appendChild(b); });
+  document.body.appendChild(d);
+}
+function closeDialog() { var d = document.getElementById('common-dialog'); if (d) d.remove(); }
+function loginForm(at) {
+  at.appendChild(el('<form onsubmit="return false"><h4>Üye Girişi</h4><input><input type="password"></form>'));
+  // Pressed by the simulated user, who then stands on the form again with the same signs.
+  at.querySelector('form').appendChild(button('Giriş Yap', function () { mock.loggedIn = true; closeLogin(); go('form'); }));
+}
+function askLogin() {
+  if (mock.desktop) {
+    document.body.appendChild(el('<div id="common-dialog" class="fixed inset-0"><div></div></div>'));
+    loginForm(document.querySelector('#common-dialog > div'));
+  } else {
+    document.body.appendChild(el('<div class="login-sheet fixed" role="presentation"></div>'));
+    loginForm(document.querySelector('.login-sheet'));
+  }
+}
+function closeLogin() {
+  closeDialog();
+  var sheet = document.querySelector('.login-sheet');
+  if (sheet) sheet.remove();
+}
+
+// ---- play: only the user presses it ----
+// As the page's HTTP client words a failure: the server's own text if there is one, else what went wrong.
+function send() {
+  var limit = new AbortController(), ms = mock.siteTimeout || 30000;
+  var timer = setTimeout(function () { limit.abort(); }, ms);
+  return fetch('/mock/purchase', { method: 'POST', body: JSON.stringify(coupon), signal: limit.signal }).then(function (r) {
+    return r.json().catch(function () { return {}; }).then(function (body) {
+      if (r.ok && body.isSuccess) return body;
+      throw new Error(body.error && body.error.message || (r.ok ? 'Kupon oynanamadı.' : 'Request failed with status code ' + r.status));
+    });
+  }, function () {
+    throw new Error(limit.signal.aborted ? 'timeout of ' + ms + 'ms exceeded' : 'Network Error');
+  }).finally(function () { clearTimeout(timer); });
+}
+function play() {
+  if (mock.localCheck) { dialog('error', 'Hata', mock.localCheck); return; }
+  if (!mock.loggedIn) { askLogin(); return; }
+  playing = true;
+  render();
+  send().then(function (body) {
+    playing = false;
+    if (!mock.desktop) { go('played'); return; }
+    render();
+    dialog('success', 'Kuponun başarıyla oynanmıştır.', body.info || '', [
+      button('Kapat', function () { closeDialog(); clearCoupon(); go('form'); }),
+      button('Spor Toto Kuponlarım', function () { closeDialog(); clearCoupon(); history.pushState({}, '', '/kuponlarim'); go('elsewhere'); })
+    ]);
+  }).catch(function (e) {
+    playing = false;
+    render();
+    dialog('error', 'Hata', e.message);
+  });
+}
+
+// ---- phone template ----
+// The tabs and rows stay under every step; the steps are views over them.
+function phone() {
+  var page = document.getElementById('page');
+  page.innerHTML = '<nav></nav><div class="rows"></div>';
+  BLOCKS.forEach(function (n, b) {
+    page.querySelector('nav').appendChild(button(n + ' Kolonu', function () { active = b; render(); }));
+  });
+  page.querySelector('nav').appendChild(el('<span aria-hidden="true" style="width: 25%; transform: translateX(' + active * 100 + '%);"></span>'));
+  coupon[active].forEach(function (row, r) {
+    var line = el('<div><span>' + (r + 1) + '. Ev - Konuk</span></div>');
+    row.forEach(function (on, s) {
+      var b = el('<button type="button" aria-pressed="' + on + '"><span>' + CODES[s] + '</span><span>%33</span></button>');
+      b.onclick = function () { toggle(active, r, s); };
+      line.appendChild(b);
+    });
+    page.querySelector('.rows').appendChild(line);
+  });
+  if (step === 'form') page.appendChild(phoneBar([button('', save, 'Kuponu kaydet'), button('Onayla', confirmStep)]));
+
+  var steps = document.getElementById('steps');
+  if (step === 'confirm') {
+    var view = el('<div class="fixed inset-0"><header><h2>Bilet Onay</h2></header><div>Özet</div></div>');
+    view.firstChild.prepend(button('', function () { go('form'); }, 'Geri'));
+    view.appendChild(phoneBar([button('', function () {
+      dialog('warning', 'Uyarı', 'Tüm seçimleriniz silinecek.');
+    }, 'Tüm seçimleri temizle'), button('', save, 'Kuponu kaydet'), button('Kısa Kod', function () { go('code'); }), button('Hemen Oyna', play)]));
+    steps.appendChild(view);
+  }
+  if (step === 'played') steps.appendChild(resultView('Tebrikler!', 'Kuponun başarıyla oluşturuldu.', 'Kuponu Yeniden Oyna'));
+  if (step === 'saved') steps.appendChild(resultView('Kaydedildi!', 'Spor Toto kuponunuz kaydedilmiştir.', 'Yeni Kupon Yap'));
+  if (step === 'code') steps.appendChild(el('<div class="fixed inset-0"><h2>Spor Toto kısa kodunuz oluşturuldu!</h2><p>Aşağıdaki kodu ' +
+    'bayine ileterek kuponunu oynayabilirsin.</p></div>'));
+}
+function phoneBar(buttons) {
+  var bar = el('<div data-comp-name="sporToto-bottomBar" class="fixed bar"><div><input id="sporToto-multiplier" inputmode="numeric" value="' +
+    multiplier + '">' + summary('Kupon Bedeli') + '</div></div>');
+  bar.querySelector('input').oninput = function () { setMultiplier(this.value); };
+  buttons.forEach(function (b) { bar.appendChild(b); });
+  return bar;
+}
+function resultView(title, message, again) {
+  var v = el('<div class="fixed inset-0"><h2>' + title + '</h2><p>' + message + '</p></div>');
+  v.prepend(button('', function () { clearCoupon(); go('form'); }, 'Kapat'));
+  v.appendChild(button(again, function () { go('form'); }));
+  v.appendChild(button('Spor Toto Kuponlarım', function () { clearCoupon(); history.pushState({}, '', '/kuponlarim'); go('elsewhere'); }));
+  return v;
+}
+
+// ---- desktop template ----
+function desktop() {
+  var page = document.getElementById('page');
+  page.innerHTML = '<table></table>';
+  for (var r = 0; r < 15; r++) (function (r) {
+    var tr = el('<table><tbody><tr><td>' + (r + 1) + '. Ev - Konuk</td></tr></tbody></table>').querySelector('tr');
+    coupon.forEach(function (block, b) {
+      var td = document.createElement('td');
+      // The confirm step shows the signs as text.
+      if (step !== 'form') td.textContent = block[r].map(function (on, s) { return on ? CODES[s] : ''; }).join('');
+      else block[r].forEach(function (on, s) {
+        var id = 'column' + (b + 1) + '-' + (r + 1) + '-' + CODES[s];
+        td.appendChild(el('<input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '>'));
+        td.lastChild.onchange = function () { toggle(b, r, s); };
+        td.appendChild(el('<label for="' + id + '">' + CODES[s] + '</label>'));
+      });
+      tr.appendChild(td);
+    });
+    page.querySelector('table').appendChild(tr);
+  })(r);
+  var bar = el('<div class="bar"><div><select id="sporToto-multiplier-select"><option>1</option><option>2</option><option>3</option></select>' +
+    summary('Kupon Tutarı') + '</div><div class="actions"></div></div>');
+  bar.querySelector('select').value = String(multiplier);
+  bar.querySelector('select').onchange = function () { setMultiplier(this.value); };
+  (step === 'form' ? [button('', save, 'Kuponu kaydet'), button('Onayla', confirmStep)]
+    : [button('', function () { go('form'); }, 'Seçimlere dön'), button('', save, 'Kuponu kaydet'), button('Kısa Kod', function () { go('code'); }), button('Hemen Oyna', play)]
+  ).forEach(function (b) { bar.querySelector('.actions').appendChild(b); });
+  page.appendChild(bar);
+}
+
+function confirmStep() { if (columns()) go('confirm'); }
+function save() {
+  if (mock.desktop) dialog('success', 'Kaydedildi!', 'Spor Toto kuponunuz kaydedilmiştir.', [button('Kapat', closeDialog), button('Spor Toto Kuponlarım', closeDialog)]);
+  else go('saved');
+}
+
+// ---- the dealer's other games on the same page: their slip, and their own result ----
+function otherSlip() {
+  var slip = el('<div id="other-slip" class="fixed" style="top: 0; right: 0"></div>');
+  slip.appendChild(button('Hemen Oyna', function () {
+    dialog('success', 'Kuponun başarıyla oynanmıştır.', '', [button('Kapat', closeDialog), button('Kuponlarım', closeDialog)]);
+  }));
+  document.body.appendChild(slip);
+}
+
+function render() {
+  document.getElementById('page').innerHTML = document.getElementById('steps').innerHTML = '';
+  if (step === 'elsewhere') return;
+  if (mock.desktop) desktop(); else phone();
+  // While the request runs the button is disabled and shows a spinner in the place of its words.
+  if (playing) document.querySelectorAll('button').forEach(function (b) {
+    if (b.textContent === 'Hemen Oyna' && !b.closest('#other-slip')) { b.disabled = true; b.innerHTML = '<i class="spin"></i>'; }
+  });
+}
+setTimeout(function () { render(); if (mock.otherSlip) otherSlip(); }, 30);
+</script>
+</body>
+</html>

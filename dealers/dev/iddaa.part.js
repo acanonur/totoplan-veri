@@ -160,3 +160,57 @@
   function readBack() { return { columns: summaryValue(['Kolon Adedi']), price: summaryValue(['Kupon Tutarı', 'Kupon Bedeli']) }; }
 
   var ADAPTER = { blocks: BLOCKS, probe: probe, programNo: programNo, multiplier: multiplier, clear: clearAll, setBlock: setBlock, readBack: readBack };
+
+  // ---- iddaa.com: the user's own play ----
+  // All steps have the same address. Phone: "Onayla" opens "Bilet Onay" over the form, with "Hemen Oyna" in its bottom bar,
+  // and "Tebrikler!" follows over the form. Desktop: the signs turn into text, the bar gets "Seçimlere dön" and "Hemen Oyna",
+  // and the result is a dialog. An error is a dialog titled "Hata" in both.
+  var OTHER_STEPS = /^(bilet onay|tebrikler!|kaydedildi!|spor toto kısa kodunuz oluşturuldu!)$/;
+  var PLAYED = /kuponun(uz)? başarıyla (oluşturuldu|oynanmıştır)(?![a-zçğıöşü])/;
+  // Texts of the page's own request library, not of the dealer: they are not passed on.
+  var NO_WORDS = /network error|timeout|aborted|status code \d/i;
+  // Those of a request without an answer: the coupon may be played.
+  var NO_ANSWER = /network error|timeout|aborted|status code (408|5\d\d)/i;
+  var listening = false;
+
+  // The dealer's other games have a "Hemen Oyna" on the same page.
+  function isPlayButton(b) {
+    if (b.disabled || lowerTr(b.textContent) !== 'hemen oyna') return false;
+    if (b.closest('[data-comp-name="sporToto-bottomBar"]')) return !!saying(all('h2'), /^bilet onay$/);
+    return !!b.parentElement.querySelector('button[aria-label="Seçimlere dön"]');
+  }
+
+  function listenForPress(onPress) {
+    if (listening) return;
+    listening = true;
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('button');
+      if (b && isPlayButton(b)) onPress();
+    }, true);
+  }
+
+  function playShown(pressed) {
+    // The way to the played Spor Toto coupons stands beside the words: without a press it tells them from another game's.
+    var done = all('div.fixed.inset-0').some(function (e) {
+      return saying([e], PLAYED) && (pressed || /spor toto kuponlarım/.test(lowerTr(e.textContent)));
+    });
+    if (done) return { at: 'played' };
+    if (!pressed) return null;
+    // Nobody is logged in: the page asks for the login and sends nothing.
+    if (saying(all('.login-sheet h4, #common-dialog h4'), /^üye girişi$/)) return { at: 'none' };
+    var dialog = document.getElementById('common-dialog');
+    if (!dialog || !saying(all('div', dialog), /^hata$/)) return null;
+    var text = txt(dialog.querySelector('p'));
+    return { at: !text || NO_ANSWER.test(text) ? 'unsure' : 'refused', text: NO_WORDS.test(text) ? null : text };
+  }
+
+  var PLAY = {
+    path: '/spor-toto',
+    view: function () {
+      if (saying(all('h2'), OTHER_STEPS) || visible(document.querySelector('button[aria-label="Seçimlere dön"]'))) return 'away';
+      return probe().ok ? 'form' : 'wait';
+    },
+    columns: function () { return summaryValue(['Kolon Adedi']); },
+    shown: playShown,
+    listen: listenForPress
+  };

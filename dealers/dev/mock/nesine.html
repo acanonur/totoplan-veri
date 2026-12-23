@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- A small self-written stand-in for Nesine's Spor Toto page, for dev/autosave-mock.mjs. Not a copy of the dealer's page:
+<!-- A small self-written stand-in for Nesine's Spor Toto page, for dev/play-mock.mjs. Not a copy of the dealer's page:
      only the ids, attributes and behaviour the script relies on. Scenario: window.__mock, set before the page loads.
      The play path as the page has it: "Hemen Oyna", the preview with "Onayla", then the result view or a dialog. -->
 <html lang="tr">
@@ -22,7 +22,7 @@
 <div id="sportoto-snapshot"></div>
 <script>
 'use strict';
-var mock = window.__mock = Object.assign({ loggedIn: true, playClicks: [], scriptClicks: 0, loginSubmits: 0 }, window.__mock || {});
+var mock = window.__mock = Object.assign({ loggedIn: true, playClicks: [], scriptClicks: 0 }, window.__mock || {});
 
 // Clicks made by a script (not by the user), for the scenarios that must see none.
 document.addEventListener('click', function (e) { if (!e.isTrusted) mock.scriptClicks++; }, true);
@@ -42,10 +42,8 @@ window.Nesine = { Instances: {
   Membership: { IsLogin: function () { return !!mock.loggedIn; } },
   LoginWrapper: { DisplayLoginDialog: function () { dialog('ÜYE GİRİŞİ'); } }
 } };
-if (mock.noIsLogin) delete window.Nesine.Instances.Membership.IsLogin;
 
 var snapshot = document.getElementById('sportoto-snapshot');
-var couponName = ''; // the "React state" of the name input
 
 function headerLogin() {
   document.getElementById('header-login').innerHTML = mock.loggedIn ? '<span>Hesabım</span>'
@@ -56,23 +54,10 @@ function headerLogin() {
 
 var LOST = 'İşleminiz gerçekleştirilemedi. Lütfen daha sonra tekrar deneyiniz.';
 
-// Like the page: the pressed "Kaydet" is disabled until its request is over, and a failed request opens a dialog too.
+// Like the page: the pressed button is disabled until its request is over, and a failed request opens a dialog too.
 function send(btn, url, body, done) {
-  if (mock.redrawSave) btn = redraw(btn);
-  if (!mock.neverDisable) btn.disabled = true;
-  // answerLate: the page shows what came of the request a moment after the button is enabled again.
-  var show = mock.answerLate ? function (res) { setTimeout(function () { done(res); }, mock.answerLate); } : done;
-  post(url, body).then(show, function () { dialog(LOST); }).then(function () {
-    if (mock.redrawSave && btn.isConnected) btn = redraw(btn);
-    btn.disabled = false;
-  });
-}
-// A new element in the button's place, as a re-render can do it.
-function redraw(btn) {
-  var b = btn.cloneNode(true);
-  b.onclick = btn.onclick;
-  btn.replaceWith(b);
-  return b;
+  btn.disabled = true;
+  post(url, body).then(done, function () { dialog(LOST); }).then(function () { btn.disabled = false; });
 }
 
 // An info dialog with a hashed class name only, appended to the body.
@@ -81,7 +66,6 @@ function dialog(text) {
   o.className = 'x9f2';
   // Like the page: nothing stands between the title, the text and the button, and a line break is an element.
   o.innerHTML = '<div><h5></h5><p></p><button type="button">Tamam</button></div>';
-  o.querySelector('h5').textContent = mock.dialogTitle || '';
   text.split('\n').forEach(function (line, i) {
     if (i) o.querySelector('p').appendChild(document.createElement('br'));
     o.querySelector('p').appendChild(document.createTextNode(line));
@@ -146,65 +130,20 @@ function showForm() {
     snapshot.querySelectorAll('input:checked').forEach(function (i) { i.checked = false; });
     price();
   }));
-  // blockSave1 puts a confirm label on the control at the save position.
-  bar.appendChild(button('Kaydet', mock.blockSave1 ? 'Onayla' : '', 'a2', firstSave));
+  bar.appendChild(button('Kaydet', '', 'a2', showSavePreview));
   bar.appendChild(button('Hemen Oyna', 'Hemen Oyna', 'a3', playStart));
   snapshot.addEventListener('change', price);
 }
 
-function firstSave() {
-  if (!mock.loggedIn) { window.Nesine.Instances.LoginWrapper.DisplayLoginDialog(); return; }
-  var blocks = selections();
-  if (!blocks.length) { dialog('Lütfen en az bir kolon doldurunuz.'); return; }
-  send(this, '/v1/Calculate/CalculateWeb', { blocks: blocks }, function (res) {
-    if (res.sc !== 200) { dialog(res.ml[0].m); return; }
-    showPreview(blocks);
-  });
-}
-
-function showPreview(blocks) {
-  var total = columnsOf(blocks) * 10 + (mock.previewPriceExtra || 0);
-  couponName = '';
-  snapshot.innerHTML = '<table><tr><td>Özet</td></tr></table><div><span>Kupon Tutarı</span><strong>' +
-    total.toLocaleString('tr-TR') + ' TL</strong></div><div data-test-id="actions">' +
-    '<div><label for="couponName"><span>Kupon Adı</span><input id="couponName" type="text" maxlength="20"></label></div></div>';
+// The user can also save the coupon: a preview with its name, then a view that says so.
+function showSavePreview() {
+  snapshot.innerHTML = '<table><tr><td>Özet</td></tr></table><div data-test-id="actions"><input id="couponName" type="text"></div>';
   var bar = snapshot.querySelector('[data-test-id="actions"]');
   bar.appendChild(button('Geri', '', 'b1', function () { showForm(); }));
-  bar.appendChild(button('Kaydet', mock.blockSave2 ? 'Onayla' : 'Kaydet', 'b2', function () {
-    if (!mock.loggedIn) { window.Nesine.Instances.LoginWrapper.DisplayLoginDialog(); return; }
-    if (couponName.length < 3) { dialog('Kupon adı en az 3 karakter olmalıdır.'); return; }
-    // A refusal that needs no time: disabled and enabled again in one go.
-    if (mock.quickRefusal) {
-      this.disabled = true;
-      this.disabled = false;
-      dialog(mock.quickRefusal);
-      return;
-    }
-    send(this, '/v1/SavedCoupon/Save', { couponName: couponName, blocks: blocks }, function (res) {
-      if (res.sc === 200) showSuccess();
-      else if (res.sc === 302) return; // the request is over and the page says nothing
-      else if (res.backToForm) { showForm(); dialog(res.ml[0].m); }
-      else if (res.played) snapshot.innerHTML = '<div><h3>Kuponunuz oynanmıştır.</h3></div>';
-      else dialog(res.ml && res.ml[0] ? res.ml[0].m : LOST);
-    });
+  bar.appendChild(button('Kaydet', 'Kaydet', 'b2', function () {
+    snapshot.innerHTML = '<div><h3>Kuponunuz başarıyla kaydedilmiştir.</h3>' +
+      '<a href="/kuponlarim/sportoto-kayitli">Kayıtlı Kuponlarıma Git</a></div>';
   }));
-  // Play mode: "Onayla" in the action bar.
-  if (mock.playPreview) bar.appendChild(button('Onayla', 'Onayla', 'b3', function () {}));
-  // Like React: the component only learns of a value through an input event, and ignores one whose value it set itself.
-  var input = document.getElementById('couponName');
-  var native = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
-  var tracked = '';
-  Object.defineProperty(input, 'value', {
-    configurable: true,
-    get: function () { return native.get.call(input); },
-    set: function (v) { tracked = String(v); native.set.call(input, v); }
-  });
-  input.addEventListener('input', function () {
-    var v = native.get.call(input);
-    if (v === tracked) return;
-    tracked = v;
-    couponName = v.trim();
-  });
 }
 
 // ---- play: only the user presses these ----
@@ -256,11 +195,6 @@ function showResult(ghost) {
   ["Kuponunuz oynanmak üzere Spor Toto Merkezi Bahis Sistemi'ne gönderilmiş ancak henüz cevap alınamamıştır. Bir süre sonra Hesabım",
     ' ', '>', ' Kuponlarım bölümünden kuponunuzun oynanmadığını kontrol ediniz. Kuponunuz oynanmadığı taktirde kupon tutarı bakiyenize yansıtılacaktır.'
   ].forEach(function (t) { info.appendChild(document.createTextNode(t)); });
-}
-
-function showSuccess() {
-  snapshot.innerHTML = '<div><h3>Kuponunuz başarıyla kaydedilmiştir.</h3>' +
-    '<a href="/kuponlarim/sportoto-kayitli">Kayıtlı Kuponlarıma Git</a></div>';
 }
 
 headerLogin();
