@@ -2,11 +2,11 @@
  "closes": [
   "2026-12-26T12:25:00Z"
  ],
- "content_hash": "755cbf02d07bf7e9c3a898a3f0f5bb6a74971676c881315aa34d0a62f7f48037",
- "last_deploy_at": "2026-12-25T00:01:09Z",
+ "content_hash": "63bd7ec87685312335999a1873b8d29e5a0f507fb362d5c15177ee5d229ae6cb",
+ "last_deploy_at": "2026-12-25T00:31:22Z",
  "last_odds_at": "2026-12-24T22:01:10Z",
  "last_odds_try_at": "2026-12-24T22:01:10Z",
- "last_publish_at": "2026-12-25T00:01:09Z",
+ "last_publish_at": "2026-12-25T00:31:22Z",
  "offset": {
   "2026/2027": 352
  },
