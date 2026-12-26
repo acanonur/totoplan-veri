@@ -2,11 +2,11 @@
  "closes": [
   "2026-12-26T12:25:00Z"
  ],
- "content_hash": "e16aaccd02d57e7397f0a6200e0cbb26b474e927d7e380109bbbd2a87619c1d1",
- "last_deploy_at": "2026-12-26T12:16:08Z",
+ "content_hash": "21945d0fae1d09282a7c1c994ba4743b04f021b62896311487fdbf924d0d58c4",
+ "last_deploy_at": "2026-12-26T12:31:10Z",
  "last_odds_at": "2026-12-26T10:01:07Z",
  "last_odds_try_at": "2026-12-26T10:01:07Z",
- "last_publish_at": "2026-12-26T12:16:08Z",
+ "last_publish_at": "2026-12-26T12:31:10Z",
  "offset": {
   "2026/2027": 352
  },
@@ -268,7 +268,7 @@
     "closes_at": "2026-12-26T12:25:00Z",
     "estimated_turnover_try": 133900000,
     "id": "sportoto-376",
-    "is_default": true,
+    "is_default": false,
     "matches": [
      {
       "away": "Leeds United",
@@ -681,7 +681,7 @@
     "percentages_at": "2026-12-26T12:16:08Z",
     "program_no": 376,
     "season": "2026-2027",
-    "status": "open",
+    "status": "closed",
     "title": "24. Oyun Programı",
     "week": 24
    },
