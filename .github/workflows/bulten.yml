@@ -27,7 +27,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 12     # 8 for the Turkish files, plus the two Nordic steps that may take 2 each
+    # 8 for the Turkish files, as before the Nordic steps, plus 2 (and the seconds it takes to stop it) for
+    # each of the three Nordic steps of a run. At this limit the job is cancelled and nothing is published.
+    timeout-minutes: 15
     outputs:
       changed: ${{ steps.pub.outputs.changed }}
     steps:
@@ -56,6 +58,7 @@ jobs:
 
       - name: Build bulten.json
         id: run
+        timeout-minutes: 8      # the job has more, but a hang here must not hold up the next tick longer than before
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
           # A manual run from the Actions tab does the work (force is ticked by default). The Cloudflare
@@ -76,7 +79,8 @@ jobs:
         run: exec python3 run_results.py --state data/state.json --out site $FORCE
 
       # Norway and Finland (run_nordic.py, nordic/README.md). Its own state, cache key and record, so the
-      # Turkish cache stays as it is. No Nordic step may stop the job: all of them continue on error.
+      # Turkish cache stays as it is. No Nordic step may stop the job: all of them continue on error, and
+      # run_nordic.py gives up on a source that hangs long before the limit of its step.
       - name: Restore the Nordic state
         continue-on-error: true
         timeout-minutes: 2

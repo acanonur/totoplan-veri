@@ -65,13 +65,34 @@ class OffTest(unittest.TestCase):
         self.job.run(FRIDAY, {LIVE_INFO: live_info(game())})
         self.assertEqual(self.job.doc("fi")["data"], "off")
 
-    def test_an_unreadable_config_changes_nothing(self):
-        self.job.run(FRIDAY)
-        first = self.job.text()
-        with open(self.job.config, "w") as f:
-            f.write("{")
-        self.assertEqual(self.job.run(FRIDAY + timedelta(hours=1)), 2)
-        self.assertEqual(self.job.text(), first)
+    def test_an_unreadable_config_switches_both_countries_off(self):
+        """Whoever breaks the file while switching a country off must not leave the data on."""
+        good = '{"no": {"data": "on", "source": "norsk_tipping"}, "fi": {"data": "off"}}'
+        now = FRIDAY
+        for broken in (
+                good.replace('"on"', "off"), good.replace('"on"', "\u201coff\u201d"),
+                good.replace('"on",', '"off"'), good.replace('}, "fi"', ' "fi"'),
+                '{"no": "off"}', "{", "", "[]", None):      # None: the file is gone
+            with self.subTest(broken=broken):
+                self.job.configure({"no": NO_ON, "fi": FI_OFF})     # repaired: all is back
+                now += timedelta(minutes=1)
+                self.assertEqual(self.job.run(now, {LIVE_INFO: live_info(game())}), 0)
+                self.assertEqual((self.job.doc()["data"], len(self.job.doc()["rounds"])), ("on", 1))
+                if broken is None:
+                    os.remove(self.job.config)
+                else:
+                    with open(self.job.config, "w", encoding="utf-8") as f:
+                        f.write(broken)
+                self.assertEqual(self.job.run(now, {LIVE_INFO: live_info(game())}, force=True), 2)
+                self.assertIn("both countries are off", self.job.log)
+                self.assertEqual(self.job.client.urls, [])
+                for country in ("no", "fi"):
+                    for name in ("coupons", "results"):
+                        doc = self.job.doc(country, name)
+                        self.assertEqual((doc["data"], doc["rounds"]), ("off", []))
+                first = self.job.text()
+                self.assertEqual(self.job.run(now + timedelta(hours=7)), 2)
+                self.assertEqual(self.job.text(), first)            # written once
 
     def test_one_country_only(self):
         self.job.run(FRIDAY, countries="fi")

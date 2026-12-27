@@ -16,12 +16,18 @@ terms and limits: `../SOURCES.md`, sections 6 and 7.
 
 * To switch a country off, set its `data` to `"off"` and commit. From the next run
   on there is no request for it, both files say `"data": "off"` and the open rounds
-  are gone. The app asks again after 6 hours (`next_check_after_s`).
+  are gone. The app asks again after 6 hours (`next_check_after_s`). The steps in the
+  GitHub web page, one by one: `../README.md`, "Norway and Finland".
 * Any word other than `"on"`, and a missing entry, mean off.
+* A config that cannot be read (a quote or a comma is missing, the file is gone) means
+  off for both countries: the switch must also work for someone who makes a slip. The
+  step then ends with exit code 2 and a warning in its log, on every run until the file
+  is repaired.
 * `"source": "manual"`: only the rounds typed by hand.
-* `"source": "veikkaus"` (Finland) also needs `"permission": "<who gave it, and
-  when>"`. Without it the country stays off. Do not add it without a written
-  permission of the operator.
+* `"source": "veikkaus"` (Finland) also needs `"permission": "<who gave it, and the
+  day as YYYY-MM-DD>"`, with the real name and day in place of the part in `< >`.
+  Without that the country stays off. Do not add it without a written permission of
+  the operator.
 
 ## A round by hand
 

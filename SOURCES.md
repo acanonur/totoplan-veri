@@ -271,7 +271,8 @@ The live scores for `results.json` do not come from iddaa.
 ## 6. Norway (`run_nordic.py`, Tipping)
 
 Checked on 27 Dec 2026. `GET` only, no login, no cookie, no key.
-`User-Agent: coupon-data-job/1.0` (no name, no address), 10 s timeout, size cap.
+`User-Agent: coupon-data-job/1.0` (no name, no address), 10 s timeout, half a minute for
+all requests of a run together, size cap.
 `api.norsk-tipping.no/robots.txt` answers 404.
 
 | What | URL under `https://api.norsk-tipping.no/PoolGamesSportInfo/v1/api/tipping` | Used for |
@@ -308,7 +309,7 @@ match day:
 copyright in site data, databases, automated reading or reuse by others, and they
 bind customers. The privacy and cookie pages say nothing either. The only rights
 line found is "(c) 2026 Norsk Tipping AS". No developer terms or API portal were
-found. **Database right** (aandsverkloven section 24): a database that took a
+found. **Database right** (åndsverkloven section 24): a database that took a
 substantial investment is protected also against repeated and systematic extraction
 of small parts. Copying every coupon, the percentages and the results into our own
 file is repeated, systematic extraction. Fixtures and scores alone are weak subject
@@ -319,10 +320,13 @@ the owner's. No bookmaker name appears in the files.
 **Rate.** `live-info` once an hour (about 24 a day), every 15 minutes in the 3 hours
 before a sale stop, and on each tick while a match is played; the results address
 only for a coupon in play or waiting for its final result. At most 3 requests per
-run; with a 5-minute trigger a match day stays under about 700 requests.
+run. Worked out for a normal week (three coupons, a tick every 5 minutes during
+matches): about 25 requests on a day without matches, 65 to 140 on a match day.
 
-**Switch off:** `nordic/config.json`, `"no": {"data": "off", ...}`, commit. See
-`nordic/README.md`.
+**Switch off:** `nordic/config.json`, `"no": {"data": "off", ...}`, commit; from the next
+run on there is no request. The steps in the GitHub web page are in `README.md`
+("Norway and Finland"). What was read before stays in `data/nordic/state.json` and in
+the history of this repo; if the operator wants it gone, both must be cleaned too.
 
 ## 7. Finland (Vakio): off
 
@@ -344,8 +348,8 @@ To switch it on:
 
 1. Get a **written** permission from the operator to read these two interfaces from
    a server and to republish the values in the app (the paid tier included).
-2. Set `"fi": {"data": "on", "source": "veikkaus", "permission": "<who gave it, and
-   when>"}`.
+2. Set `"fi": {"data": "on", "source": "veikkaus", "permission": "<who gave it, and the
+   day as YYYY-MM-DD>"}`, with the real name and day in place of the part in `< >`.
 3. Check the first answers by hand: the field names, the closing times, and that the
    operator accepts the request headers (`X-ESA-API-Key: ROBOT`).
 
