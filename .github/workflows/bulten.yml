@@ -27,7 +27,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12     # 8 for the Turkish files, plus the two Nordic steps that may take 2 each
     outputs:
       changed: ${{ steps.pub.outputs.changed }}
     steps:
@@ -75,17 +75,42 @@ jobs:
         # exec: the signal at the time limit must reach python, or it may still write during the commit.
         run: exec python3 run_results.py --state data/state.json --out site $FORCE
 
-      # One answer for both files: there is one commit and one deploy. A results.json that is in git but
-      # was never deployed (failed deploy) also counts, because the results step cannot see that.
+      # Norway and Finland (run_nordic.py, nordic/README.md). Its own state, cache key and record, so the
+      # Turkish cache stays as it is. No Nordic step may stop the job: all of them continue on error.
+      - name: Restore the Nordic state
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            data/nordic/state.json
+            gate/nordic.sha256
+          key: nordic-state-${{ github.run_id }}
+          restore-keys: nordic-state-
+
+      - name: Build the Nordic files
+        id: nordic
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && (inputs.force == true || inputs.force == 'true') && '--force' || '' }}
+        run: exec python3 run_nordic.py --out site --state data/nordic/state.json $FORCE
+
+      # One answer for all files: there is one commit and one deploy. A file that is in git but was never
+      # deployed (failed deploy) also counts, because the step that wrote it cannot see that.
       - name: Anything to publish?
         id: pub
         env:
           BULLETIN: ${{ steps.run.outputs.changed }}
           RESULTS: ${{ steps.results.outputs.changed }}
+          NORDIC: ${{ steps.nordic.outputs.changed }}
         run: |
-          if [ "$BULLETIN" = "true" ] || [ "$RESULTS" = "true" ]; then
+          nordic() { cat site/no/v1/*.json site/fi/v1/*.json 2>/dev/null; }
+          if [ "$BULLETIN" = "true" ] || [ "$RESULTS" = "true" ] || [ "$NORDIC" = "true" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           elif [ -f site/v1/results.json ] && [ "$(sha256sum < site/v1/results.json)" != "$(cat gate/results.sha256 2>/dev/null)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          elif [ -n "$(nordic)" ] && [ "$(nordic | sha256sum)" != "$(cat gate/nordic.sha256 2>/dev/null)" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
@@ -104,6 +129,17 @@ jobs:
             gate/results.sha256
           key: bulten-state-${{ github.run_id }}-${{ github.run_attempt }}
 
+      - name: Save the Nordic state
+        if: steps.pub.outputs.changed != 'true'
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            data/nordic/state.json
+            gate/nordic.sha256
+          key: nordic-state-${{ github.run_id }}-${{ github.run_attempt }}
+
       # Only a published change is committed: the site, the archive and the state. The 6 h heartbeat
       # publishes at least every 6 hours, so the repository is never idle for the 60 days after which
       # GitHub switches off scheduled workflows in a public repository.
@@ -112,8 +148,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # Not committed: cached with the state, and only once the deploy has succeeded.
+          # Not committed (gate/): cached with the states, and only once the deploy has succeeded.
+          mkdir -p gate
           if [ -f site/v1/results.json ]; then mkdir -p gate; sha256sum < site/v1/results.json > gate/results.sha256; fi
+          cat site/no/v1/*.json site/fi/v1/*.json 2>/dev/null | sha256sum > gate/nordic.sha256 || echo "no Nordic record"
           git add data site
           git diff --cached --quiet || git commit -m "bulten: update $(date -u +%Y-%m-%dT%H:%MZ)"
           for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep $((i*5)); done; exit 1
@@ -134,6 +172,17 @@ jobs:
           path: |
             data/state.json
             gate/results.sha256
+
+      - name: Keep the Nordic state for the deploy job
+        if: steps.pub.outputs.changed == 'true'
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/upload-artifact@v4
+        with:
+          name: nordic-state
+          path: |
+            data/nordic/state.json
+            gate/nordic.sha256
 
   deploy:
     needs: build
@@ -160,6 +209,24 @@ jobs:
             data/state.json
             gate/results.sha256
           key: bulten-state-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Fetch the Nordic state
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/download-artifact@v4
+        with:
+          name: nordic-state
+          path: .
+
+      - name: Save the Nordic state after a successful deploy
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            data/nordic/state.json
+            gate/nordic.sha256
+          key: nordic-state-${{ github.run_id }}-${{ github.run_attempt }}
 
   # GitHub switches off scheduled workflows in a public repository after 60 days without activity.
   # Published changes commit at least every 6 hours, but GitHub does not document whether commits made

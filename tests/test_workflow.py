@@ -21,6 +21,20 @@ def steps(wf):
     return [s for s in re.split(r"\n(?=      (?:#[^\n]*\n      )*- )", "\n" + body) if "- " in s]
 
 
+def all_steps(wf):
+    """Every "- " step of every job, without the comments that follow it."""
+    out = []
+    for part in re.split(r"\n(?=      - )", wf)[1:]:
+        lines = part.split("\n")
+        body = [lines[0]]
+        for line in lines[1:]:
+            if not line.startswith("        "):
+                break
+            body.append(line)
+        out.append("\n".join(body))
+    return out
+
+
 def step(wf, needle):
     found = [s for s in steps(wf) if needle in s]
     assert len(found) == 1, (needle, len(found))
@@ -50,8 +64,10 @@ class ResultsStepTest(unittest.TestCase):
         self.assertIn("run: exec python3 run_results.py --state data/state.json --out site $FORCE", s)
         self.assertIn(FORCE, s)
         self.assertIn(FORCE, step(self.wf, "name: Build bulten.json"))
-        # only the results step may fail without failing the job
-        self.assertEqual(self.wf.count("continue-on-error"), 1)
+        # of the Turkish steps only the results step may fail without failing the job
+        self.assertEqual([x for x in all_steps(self.wf) if "continue-on-error" in x
+                          and "Nordic" not in x], [x for x in all_steps(self.wf)
+                                                   if "name: Build results.json" in x])
 
     def test_publish_is_either_of_the_two(self):
         s = step(self.wf, "name: Anything to publish?")
@@ -65,11 +81,13 @@ class ResultsStepTest(unittest.TestCase):
     def test_every_publish_condition_uses_the_new_output(self):
         conditions = re.findall(r"\n\s+if: (.*)", self.wf)
         self.assertEqual(conditions, [
-            "steps.pub.outputs.changed != 'true'",
+            "steps.pub.outputs.changed != 'true'",   # save the state
+            "steps.pub.outputs.changed != 'true'",   # save the Nordic state
             "steps.pub.outputs.changed == 'true'",
             "steps.pub.outputs.changed == 'true'",
             "steps.pub.outputs.changed == 'true'",
             "steps.pub.outputs.changed == 'true'",
+            "steps.pub.outputs.changed == 'true'",   # keep the Nordic state
             "needs.build.outputs.changed == 'true'",
             "github.event_name == 'schedule'"])
         self.assertIn("changed: ${{ steps.pub.outputs.changed }}", build_job(self.wf))
@@ -108,10 +126,10 @@ class FailedDeployTest(unittest.TestCase):
         with open(os.path.join(self.tmp, "site", "v1", "results.json"), "w") as f:
             f.write(text)
 
-    def pub(self):
+    def pub(self, nordic="false"):
         out = os.path.join(self.tmp, "out")
         open(out, "w").close()
-        env = dict(os.environ, GITHUB_OUTPUT=out, BULLETIN="false", RESULTS="false")
+        env = dict(os.environ, GITHUB_OUTPUT=out, BULLETIN="false", RESULTS="false", NORDIC=nordic)
         subprocess.run(["bash", "-e", "-c", script(self.wf, "name: Anything to publish?")],
                        cwd=self.tmp, env=env, check=True)
         with open(out) as f:
@@ -131,6 +149,46 @@ class FailedDeployTest(unittest.TestCase):
         self.assertEqual(self.pub(), "changed=false")  # record restored: deploy succeeded
         self.write("two")
         self.assertEqual(self.pub(), "changed=true")   # old record: it failed
+
+    def nordic(self, country, text):
+        folder = os.path.join(self.tmp, "site", country, "v1")
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, "coupons.json"), "w") as f:
+            f.write(text)
+
+    def test_a_nordic_file_that_was_not_deployed_is_published_again(self):
+        self.record()                                   # no file of any kind: no error
+        self.assertEqual(self.pub(), "changed=false")
+        self.assertEqual(self.pub(nordic="true"), "changed=true")
+        self.nordic("no", "one")                        # only one country has files
+        self.assertEqual(self.pub(), "changed=true")
+        self.record()
+        self.assertEqual(self.pub(), "changed=false")
+        self.nordic("fi", "off")
+        self.assertEqual(self.pub(), "changed=true")
+        self.record()
+        self.assertEqual(self.pub(), "changed=false")
+
+    def test_the_nordic_steps_cannot_stop_the_job(self):
+        nordic = [s for s in all_steps(self.wf) if "Nordic" in s.split("\n")[0]]
+        self.assertEqual(len(nordic), 6)
+        for s in nordic:
+            self.assertIn("continue-on-error: true", s)
+            self.assertIn("timeout-minutes: 2", s)
+            self.assertNotIn("bulten-state-", s)
+            self.assertNotIn("data/state.json", s)
+        run = step(self.wf, "name: Build the Nordic files")
+        self.assertIn("id: nordic\n", run)
+        self.assertIn("run: exec python3 run_nordic.py --out site --state data/nordic/state.json $FORCE",
+                      run)
+        self.assertIn(FORCE, run)
+        self.assertLess(self.wf.index("name: Build results.json"),
+                        self.wf.index("name: Build the Nordic files"))
+        self.assertIn("NORDIC: ${{ steps.nordic.outputs.changed }}",
+                      step(self.wf, "name: Anything to publish?"))
+        self.assertEqual(len(re.findall(
+            r"path: \|\n\s+data/nordic/state\.json\n\s+gate/nordic\.sha256\n", self.wf)), 4)
+        self.assertEqual(len(re.findall(r"nordic-state-", self.wf)), 4)
 
     def test_the_record_travels_with_the_gate_state(self):
         self.assertEqual(len(re.findall(

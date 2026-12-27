@@ -1,0 +1,29 @@
+{
+  "rounds": [
+    {
+      "game": "vakio12",
+      "round_id": 900001,
+      "title": "Esimerkkivakio",
+      "closes_at": "2027-01-09T14:55:00Z",
+      "row_price": 10,
+      "turnover": null,
+      "matches": [
+        {"home": "Arsenal", "away": "Chelsea", "league": "England", "kickoff": "2027-01-09T15:00:00Z", "play_pct": [50, 25, 25]},
+        {"home": "Home 2", "away": "Away 2"},
+        {"home": "Home 3", "away": "Away 3"},
+        {"home": "Home 4", "away": "Away 4"},
+        {"home": "Home 5", "away": "Away 5"},
+        {"home": "Home 6", "away": "Away 6"},
+        {"home": "Home 7", "away": "Away 7"},
+        {"home": "Home 8", "away": "Away 8"},
+        {"home": "Home 9", "away": "Away 9"},
+        {"home": "Home 10", "away": "Away 10"},
+        {"home": "Home 11", "away": "Away 11"},
+        {"home": "Home 12", "away": "Away 12", "cancelled": false}
+      ],
+      "results": [
+        {"no": 1, "status": "NS"}
+      ]
+    }
+  ]
+}

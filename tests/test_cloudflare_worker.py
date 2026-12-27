@@ -13,6 +13,7 @@ import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 
+from nordic_data import schedule as nordic_schedule
 from totoplan_data import schedule
 from totoplan_data.timeutil import iso_z
 
@@ -187,7 +188,9 @@ class WorkerRulesRunInNodeTest(unittest.TestCase):
         times = ["2026-12-25T13:05:00Z", "2026-12-25T15:05:00Z", "2026-12-25T14:05:00Z"]
         got = self.scheduled(files, times)
         self.assertEqual(got["sent"], [True, False, False])
-        self.assertEqual(sorted(got["seen"]), sorted(files))
+        # the two Norwegian files are looked for too; here they are not there
+        self.assertEqual(sorted(got["seen"]), sorted(list(files) + [
+            "https://example.test/no/v1/coupons.json", "https://example.test/no/v1/results.json"]))
         self.assertEqual([json.loads(b) for b in got["bodies"]],
                          [{"ref": "main", "inputs": {"force": "false"}}])
 
@@ -214,6 +217,39 @@ await w.default.scheduled({ scheduledTime: Date.parse("2026-12-25T12:00:00Z") },
 out({ sent, limits: [...new Set(limits)] });
 """
         self.assertEqual(self.node(hang, {}), {"sent": True, "limits": [10000]})
+
+    def norway(self, coupons, results, times):
+        files = {"https://example.test/v1/bulten.json": {"active_bulletins": []}}
+        if coupons is not None:
+            files["https://example.test/no/v1/coupons.json"] = coupons
+        if results is not None:
+            files["https://example.test/no/v1/results.json"] = results
+        return self.scheduled(files, times)["sent"]
+
+    def test_norway_hourly_before_a_close_and_live(self):
+        coupons = {"data": "on", "rounds": [{"closes_at": "2026-12-25T17:00:00Z"}]}
+        results = {"data": "on", "live_windows": [
+            {"from": "2026-12-25T19:00:00Z", "to": "2026-12-25T20:00:00Z"}]}
+        # 13:00 even hour as before; 11:00, 13:00 odd hours: hourly; 14:15+ quarters from 3 h before
+        times = ["2026-12-25T11:00:00Z", "2026-12-25T11:15:00Z", "2026-12-25T13:00:00Z",
+                 "2026-12-25T14:00:00Z", "2026-12-25T14:15:00Z", "2026-12-25T14:20:00Z",
+                 "2026-12-25T17:15:00Z", "2026-12-25T19:05:00Z"]
+        self.assertEqual(self.norway(coupons, results, times),
+                         [True, False, True, True, True, False, False, True])
+
+    def test_norway_off_or_unreadable_changes_nothing(self):
+        times = ["2026-12-25T11:00:00Z", "2026-12-25T13:05:00Z", "2026-12-25T14:00:00Z",
+                 "2026-12-25T14:15:00Z"]
+        expected = [False, False, True, False]
+        self.assertEqual(self.norway(None, None, times), expected)
+        off = {"data": "off", "rounds": [], "live_windows": []}
+        self.assertEqual(self.norway(off, off, times), expected)
+        for junk in ({"data": "on", "rounds": 5}, {"data": "on"}, [1]):
+            self.assertEqual(self.norway(junk, junk, times), expected)
+
+    def test_norway_close_window_matches_the_job(self):
+        m = re.search(r"NORDIC_BEFORE_MS = (\d+) \* 3600 \* 1000", read("cloudflare", "worker.js"))
+        self.assertEqual(int(m.group(1)) * 3600, nordic_schedule.LAST_HOURS.total_seconds())
 
     def test_scheduled_with_unreadable_files(self):
         bulletin = "https://example.test/v1/bulten.json"

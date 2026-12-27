@@ -178,6 +178,17 @@ Veri deposu kodun kendi kopyasını kullanır: `run_results.py`, `totoplan_data/
 `cloudflare/`, `tests/`, `README.md`, `SOURCES.md` ve iş akışı
 (`.github/workflows/bulten.yml`) oraya da kopyalanmalıdır.
 
+### Norveç ve Finlandiya
+
+Aynı depo, Norveç ve Finlandiya uygulamaları için de dosya üretir:
+`no/v1/coupons.json`, `no/v1/results.json` ve `fi/v1/` altında aynıları
+(`run_nordic.py`, `nordic_data/`). İş akışında Türkiye adımlarından sonra çalışır;
+hata verse de Türkiye yayını durmaz ve gecikmesi birkaç dakikayı geçmez. Ülke başına
+anahtar `nordic/config.json` içindedir (`"data": "on"` ya da `"off"`): Norveç açık,
+Finlandiya yazılı izin olana kadar kapalı (hiç istek gönderilmez). Ayrıntılar:
+`nordic/README.md` ve `SOURCES.md` bölüm 6-7. Cloudflare Worker'ı güncellerseniz
+Norveç dosyalarını da okur; güncellemezseniz eskisi gibi çalışır.
+
 ### Yerel çalıştırma ve test
 
 ```
@@ -366,6 +377,17 @@ new code but a cron left at `*/15`, live matches get a tick every 15 minutes.
 The data repo runs its own copy of the code: copy `run_results.py`, `totoplan_data/`,
 `cloudflare/`, `tests/`, `README.md`, `SOURCES.md` and the workflow
 (`.github/workflows/bulten.yml`) there too.
+
+### Norway and Finland
+
+The same repo also builds the files of the Norwegian and the Finnish app:
+`no/v1/coupons.json`, `no/v1/results.json` and the same under `fi/v1/`
+(`run_nordic.py`, `nordic_data/`). It runs in the workflow after the Turkish steps,
+with its own state (`data/nordic/`) and cache key, and cannot stop the Turkish
+publication. One word per country in `nordic/config.json` switches it on or off:
+Norway is on, Finland is off until there is a written permission (no request is
+sent). See `nordic/README.md` and `SOURCES.md`, sections 6 and 7. An updated
+Cloudflare Worker also reads the Norwegian files; the old one keeps working.
 
 ### Run and test locally
 
