@@ -3,11 +3,11 @@
   "2026-12-26T12:25:00Z",
   "2026-12-29T19:25:00Z"
  ],
- "content_hash": "775643c21005d99b6898c75edf64ecb139bd03e58a85cdff5d0c15ed40839f94",
- "last_deploy_at": "2026-12-27T06:01:07Z",
+ "content_hash": "2f685fae4a3b9c2e3cc4b8f24a5f63e2bba9433a1d908b47a096a2bb541354a5",
+ "last_deploy_at": "2026-12-27T07:01:05Z",
  "last_odds_at": "2026-12-26T10:01:07Z",
  "last_odds_try_at": "2026-12-27T06:01:07Z",
- "last_publish_at": "2026-12-27T06:01:07Z",
+ "last_publish_at": "2026-12-27T07:01:05Z",
  "offset": {
   "2026/2027": 352
  },
@@ -1207,7 +1207,7 @@
      }
     ],
     "odds_at": null,
-    "opens_at": null,
+    "opens_at": "2026-12-27T07:00:00Z",
     "percentages_at": null,
     "program_no": 377,
     "season": "2026-2027",
