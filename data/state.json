@@ -3,11 +3,11 @@
   "2026-12-26T12:25:00Z",
   "2026-12-29T19:25:00Z"
  ],
- "content_hash": "2f685fae4a3b9c2e3cc4b8f24a5f63e2bba9433a1d908b47a096a2bb541354a5",
- "last_deploy_at": "2026-12-27T07:01:05Z",
+ "content_hash": "3aa4f4d1a0cf2b5ff59edb0b76a7f6e5feb03d3e16decea20a602629e1fc98f7",
+ "last_deploy_at": "2026-12-27T10:01:10Z",
  "last_odds_at": "2026-12-26T10:01:07Z",
- "last_odds_try_at": "2026-12-27T06:01:07Z",
- "last_publish_at": "2026-12-27T07:01:05Z",
+ "last_odds_try_at": "2026-12-27T10:01:10Z",
+ "last_publish_at": "2026-12-27T10:01:10Z",
  "offset": {
   "2026/2027": 352
  },
@@ -989,8 +989,12 @@
       "kickoff": "2026-12-29T19:30:00Z",
       "league": "Premier League",
       "no": 1,
-      "play_pct": null,
-      "play_pct_sources": null,
+      "play_pct": [
+       53.3,
+       24.0,
+       22.8
+      ],
+      "play_pct_sources": 4,
       "prob": null,
       "prob_src": null,
       "value": null
@@ -1004,8 +1008,12 @@
       "kickoff": "2026-12-29T19:30:00Z",
       "league": "Premier League",
       "no": 2,
-      "play_pct": null,
-      "play_pct_sources": null,
+      "play_pct": [
+       44.2,
+       27.7,
+       28.1
+      ],
+      "play_pct_sources": 4,
       "prob": null,
       "prob_src": null,
       "value": null
@@ -1019,8 +1027,12 @@
       "kickoff": "2026-12-29T20:15:00Z",
       "league": "Premier League",
       "no": 3,
-      "play_pct": null,
-      "play_pct_sources": null,
+      "play_pct": [
+       10.0,
+       15.5,
+       74.5
+      ],
+      "play_pct_sources": 4,
       "prob": null,
       "prob_src": null,
       "value": null
@@ -1034,8 +1046,12 @@
       "kickoff": "2026-12-30T19:30:00Z",
       "league": "Premier League",
       "no": 4,
-      "play_pct": null,
-      "play_pct_sources": null,
+      "play_pct": [
+       19.9,
+       24.1,
+       56.0
+      ],
+      "play_pct_sources": 4,
       "prob": null,
       "prob_src": null,
       "value": null
@@ -1049,8 +1065,12 @@
       "kickoff": "2026-12-30T19:30:00Z",
       "league": "Premier League",
       "no": 5,
-      "play_pct": null,
-      "play_pct_sources": null,
+      "play_pct": [
+       53.7,
+       25.0,
+       21.3
+      ],
+      "play_pct_sources": 4,
       "prob": null,
       "prob_src": null,
       "value": null
@@ -1064,8 +1084,12 @@
       "kickoff": "2026-12-30T19:30:00Z",
       "league": "Premier League",
       "no": 6,
-      "play_pct": null,
-      "play_pct_sources": null,
+      "play_pct": [
+       8.0,
+       9.6,
+       82.4
+      ],
+      "play_pct_sources": 4,
       "prob": null,
       "prob_src": null,
       "value": null
@@ -1079,8 +1103,12 @@
       "kickoff": "2026-12-30T19:30:00Z",
       "league": "Premier League",
       "no": 7,
-      "play_pct": null,
-      "play_pct_sources": null,
+      "play_pct": [
+       66.3,
+       18.0,
+       15.7
+      ],
+      "play_pct_sources": 4,
       "prob": null,
       "prob_src": null,
       "value": null
@@ -1094,8 +1122,12 @@
       "kickoff": "2026-12-30T19:30:00Z",
       "league": "Premier League",
       "no": 8,
-      "play_pct": null,
-      "play_pct_sources": null,
+      "play_pct": [
+       73.4,
+       15.3,
+       11.3
+      ],
+      "play_pct_sources": 4,
       "prob": null,
       "prob_src": null,
       "value": null
@@ -1109,8 +1141,12 @@
       "kickoff": "2026-12-30T20:15:00Z",
       "league": "Premier League",
       "no": 9,
-      "play_pct": null,
-      "play_pct_sources": null,
+      "play_pct": [
+       44.0,
+       31.3,
+       24.7
+      ],
+      "play_pct_sources": 4,
       "prob": null,
       "prob_src": null,
       "value": null
@@ -1124,8 +1160,12 @@
       "kickoff": "2026-12-30T20:15:00Z",
       "league": "Premier League",
       "no": 10,
-      "play_pct": null,
-      "play_pct_sources": null,
+      "play_pct": [
+       9.0,
+       12.6,
+       78.4
+      ],
+      "play_pct_sources": 4,
       "prob": null,
       "prob_src": null,
       "value": null
@@ -1139,8 +1179,12 @@
       "kickoff": "2026-12-29T20:45:00Z",
       "league": null,
       "no": 11,
-      "play_pct": null,
-      "play_pct_sources": null,
+      "play_pct": [
+       64.5,
+       21.7,
+       13.8
+      ],
+      "play_pct_sources": 4,
       "prob": null,
       "prob_src": null,
       "value": null
@@ -1154,8 +1198,12 @@
       "kickoff": "2026-12-29T19:45:00Z",
       "league": null,
       "no": 12,
-      "play_pct": null,
-      "play_pct_sources": null,
+      "play_pct": [
+       63.9,
+       24.5,
+       11.6
+      ],
+      "play_pct_sources": 4,
       "prob": null,
       "prob_src": null,
       "value": null
@@ -1169,8 +1217,12 @@
       "kickoff": "2026-12-29T19:45:00Z",
       "league": null,
       "no": 13,
-      "play_pct": null,
-      "play_pct_sources": null,
+      "play_pct": [
+       39.0,
+       27.1,
+       33.9
+      ],
+      "play_pct_sources": 4,
       "prob": null,
       "prob_src": null,
       "value": null
@@ -1184,8 +1236,12 @@
       "kickoff": "2026-12-29T20:00:00Z",
       "league": null,
       "no": 14,
-      "play_pct": null,
-      "play_pct_sources": null,
+      "play_pct": [
+       73.5,
+       17.1,
+       9.5
+      ],
+      "play_pct_sources": 4,
       "prob": null,
       "prob_src": null,
       "value": null
@@ -1199,8 +1255,12 @@
       "kickoff": "2026-12-29T20:15:00Z",
       "league": null,
       "no": 15,
-      "play_pct": null,
-      "play_pct_sources": null,
+      "play_pct": [
+       47.4,
+       27.9,
+       24.6
+      ],
+      "play_pct_sources": 4,
       "prob": null,
       "prob_src": null,
       "value": null
@@ -1208,7 +1268,7 @@
     ],
     "odds_at": null,
     "opens_at": "2026-12-27T07:00:00Z",
-    "percentages_at": null,
+    "percentages_at": "2026-12-27T10:01:10Z",
     "program_no": 377,
     "season": "2026-2027",
     "status": "open",
@@ -1238,8 +1298,129 @@
     "by_ext": {}
    },
    "pct": {
-    "at": "2026-12-26T17:26:15Z",
-    "by_ext": {}
+    "at": "2026-12-27T10:01:10Z",
+    "by_ext": {
+     "3409915": [
+      [
+       64.5,
+       21.7,
+       13.8
+      ],
+      4
+     ],
+     "3414398": [
+      [
+       63.9,
+       24.5,
+       11.6
+      ],
+      4
+     ],
+     "3414400": [
+      [
+       47.4,
+       27.9,
+       24.6
+      ],
+      4
+     ],
+     "3414405": [
+      [
+       73.5,
+       17.1,
+       9.5
+      ],
+      4
+     ],
+     "3414409": [
+      [
+       39.0,
+       27.1,
+       33.9
+      ],
+      4
+     ],
+     "3414425": [
+      [
+       10.0,
+       15.5,
+       74.5
+      ],
+      4
+     ],
+     "3414426": [
+      [
+       44.2,
+       27.7,
+       28.1
+      ],
+      4
+     ],
+     "3414427": [
+      [
+       53.3,
+       24.0,
+       22.8
+      ],
+      4
+     ],
+     "3416406": [
+      [
+       19.9,
+       24.1,
+       56.0
+      ],
+      4
+     ],
+     "3416407": [
+      [
+       73.4,
+       15.3,
+       11.3
+      ],
+      4
+     ],
+     "3416408": [
+      [
+       44.0,
+       31.3,
+       24.7
+      ],
+      4
+     ],
+     "3416409": [
+      [
+       8.0,
+       9.6,
+       82.4
+      ],
+      4
+     ],
+     "3416410": [
+      [
+       9.0,
+       12.6,
+       78.4
+      ],
+      4
+     ],
+     "3416411": [
+      [
+       66.3,
+       18.0,
+       15.7
+      ],
+      4
+     ],
+     "3416412": [
+      [
+       53.7,
+       25.0,
+       21.3
+      ],
+      4
+     ]
+    }
    },
    "round_id": 1553
   }
