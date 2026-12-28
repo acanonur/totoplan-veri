@@ -23,7 +23,10 @@ def closing_soon(rounds, now):
 
 
 def _due(last_try, interval, now):
-    return not last_try or (now - parse_z(last_try)).total_seconds() >= interval - SLACK
+    if not last_try:
+        return True
+    since = (now - parse_z(last_try)).total_seconds()
+    return since < 0 or since >= interval - SLACK       # below 0: the clock was wrong then
 
 
 def coupons_due(rounds, last_try, last_ok, now):
@@ -32,7 +35,10 @@ def coupons_due(rounds, last_try, last_ok, now):
 
 
 def _kickoffs(round_):
-    return [parse_z(r["kickoff"]) for r in round_["results"] if r["kickoff"]]
+    """Not before the close: a wrong early time must not start the questions days too soon."""
+    closes = parse_z(round_["closes_at"])
+    return [max(closes, parse_z(r["kickoff"])) for r in round_.get("results") or []
+            if r["kickoff"]]
 
 
 def followed(round_, now):

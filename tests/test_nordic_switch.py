@@ -7,7 +7,8 @@ from datetime import datetime, timedelta, timezone
 
 from nordic_data import validate
 from nordic_data.sources import veikkaus
-from tests.nordic_fixtures import CLUBS, LIVE_INFO, SALE_STOP, Job, game, live_info, z
+from tests.nordic_fixtures import (BEFORE_DATE, CLUBS, KICK, LIVE_INFO, SALE_STOP, Job, finished,
+                                   game, live_info, set_score, z)
 from totoplan_data.http import HttpError
 from totoplan_data.report import Report
 
@@ -152,6 +153,108 @@ class ManualTest(unittest.TestCase):
         self.assertEqual(self.job.run(FRIDAY + timedelta(hours=1)), 2)
         self.assertEqual(self.job.text("fi"), first)
         self.assertEqual(self.job.doc("no")["data"], "on")
+        # nothing known of what was typed: nothing is written
+        os.remove(self.job.state)
+        self.assertEqual(self.job.run(SALE_STOP), 2)
+        self.assertEqual(self.job.text("fi"), first)
+
+    def test_a_broken_typed_file_does_not_stop_the_loaded_coupons(self):
+        """The rounds of the last good file go on too: both close by the clock."""
+        own = typed(5001, "tipping", results=[{"no": 1, "status": "FT", "result": "2"}])
+        self.job.manual("no", {"rounds": [own]})
+        self.assertEqual(self.job.run(FRIDAY, {LIVE_INFO: live_info(game())}), 0, self.job.log)
+        for broken in ("{ not json", "", "[]", '{"rounds": 3}', "[" * 100000):
+            self.job.manual("no", broken)
+            self.assertEqual(self.job.run(KICK, {LIVE_INFO: live_info(game())}), 2)
+            self.assertIn("WARNING: no: ", self.job.log)
+            self.assertEqual({(r["round_id"], r["status"]) for r in self.job.doc()["rounds"]},
+                             {(5001, "closed"), (70001, "closed")})
+        self.assertEqual(self.job.run(KICK + timedelta(hours=5), {
+            LIVE_INFO: live_info(), BEFORE_DATE: finished()}), 2)
+        self.assertEqual((self.job.match(1)["result"], self.job.match(1, 5001)["result"]),
+                         ("1", "2"))
+
+    def test_a_typed_round_with_a_mistake_stays_as_it_was(self):
+        """One wrong word typed during play must not take the known signs away."""
+        def result(no, sign, **extra):
+            return dict({"no": no, "status": "FT", "result": sign}, **extra)
+
+        known = [result(1, "1"), result(2, "X")]
+        now = SALE_STOP + timedelta(hours=1)
+        self.run_fi([typed(results=known)], now)
+        for wrong in (typed(results=known + [result(3, "0")]),
+                      typed(results=known + [result(3, "1", home_goals=0, away_goals=2)]),
+                      typed(results=known + [result(2, "1")]), typed(resluts=known), typed(n=11),
+                      typed(results="1X"), dict(typed(), closes_at="soon")):
+            self.assertEqual(self.run_fi([wrong, typed(5002)], now), 0, self.job.log)
+            self.assertIn("typed round 1 stays as it was before", self.job.log)
+            ms = self.job.round(5001, "results", "fi")["matches"]
+            self.assertEqual([m["result"] for m in ms[:3]], ["1", "X", None])
+            self.assertIsNotNone(self.job.round(5002, country="fi"))
+        self.run_fi([typed(results=known + [result(3, "2")])], now)
+        self.assertEqual(self.job.round(5001, "results", "fi")["matches"][2]["result"], "2")
+        self.run_fi([typed(5002)], now)             # taken out of the file: gone
+        self.assertIsNone(self.job.round(5001, "results", "fi"))
+
+    def test_a_typed_round_beside_the_loaded_ones_can_be_taken_out(self):
+        routes = {LIVE_INFO: live_info(game())}
+        own = typed(5001, "tipping", results=[{"no": 1, "status": "FT", "result": "2"}])
+        for rounds, ids in (([own], {5001, 70001}), ([], {70001})):
+            self.job.manual("no", {"rounds": rounds})
+            for minutes in (0, 5, 10):
+                now = FRIDAY + timedelta(minutes=len(ids) * 20 + minutes)
+                self.assertEqual(self.job.run(now, routes, countries="no"), 0, self.job.log)
+                self.assertEqual({r["round_id"] for r in self.job.doc()["rounds"]}, ids)
+                self.assertNotIn("WARNING", self.job.log)
+
+    def test_with_the_manual_source_only_typed_rounds_are_shown(self):
+        not_yet = [{"no": 1, "status": "NS", "kickoff": z(KICK)}]
+        routes = {LIVE_INFO: live_info(game())}
+        for cancelled, windows in ((False, 1), (True, 0)):
+            self.job = Job(self, {"no": NO_ON})
+            self.job.manual("no", {"rounds": [typed(5001, "tipping", results=not_yet,
+                                                    cancelled=cancelled)]})
+            self.job.run(FRIDAY, routes)
+            self.job.configure({"no": {"data": "on", "source": "manual"}})
+            self.assertEqual(self.job.run(FRIDAY + timedelta(hours=2), routes), 0, self.job.log)
+            self.assertEqual(self.job.client.urls, [])
+            for name in ("coupons", "results"):
+                self.assertEqual([r["round_id"] for r in self.job.doc(name=name)["rounds"]], [5001])
+            self.assertEqual(len(self.job.doc(name="results")["live_windows"]), windows)
+            # and back: what was loaded before is there again at once
+            self.job.configure({"no": NO_ON})
+            self.job.run(FRIDAY + timedelta(hours=3), {LIVE_INFO: HttpError("down")})
+            self.assertIsNotNone(self.job.round())
+
+    def test_typed_values_the_apps_cannot_read(self):
+        for extra in ({"closes_at": "0999-01-01T00:00:00Z"}, {"opens_at": "0001-01-01T00:00:00Z"},
+                      {"turnover": 10 ** 13}, {"carryover": 10 ** 400}, {"row_price": 10 ** 9},
+                      {"round_id": 10 ** 9}, {"week": 54}, {"title": "\u200b"},
+                      {"results": [{"no": 1, "status": "LIVE", "home_goals": 100,
+                                    "away_goals": 0}]}):
+            self.assertEqual(self.run_fi([typed(5002), dict(typed(), **extra)]), 0, self.job.log)
+            self.assertEqual([r["round_id"] for r in self.job.doc("fi")["rounds"]], [5002], extra)
+            self.assertIn("typed round 2 is left out", self.job.log)
+
+    def test_a_typed_result_wins_and_the_others_stay_loaded(self):
+        loaded = set_score(set_score(game(), 1, 2, 1, confirmed=True), 2, 0, 0, confirmed=True)
+        self.job.run(FRIDAY, {LIVE_INFO: live_info(game())}, countries="no")
+        over = KICK + timedelta(minutes=115)
+        self.job.run(over, {LIVE_INFO: live_info(loaded)}, countries="no")
+        self.job.manual("no", {"rounds": [typed(70001, "tipping", kind="saturday", results=[
+            {"no": 2, "status": "FT", "result": "2"}, {"no": 6, "status": "FT", "result": "X",
+                                                       "drawn": True}])]})
+        self.assertEqual(self.job.run(over + timedelta(minutes=5), {LIVE_INFO: live_info(loaded)},
+                                      countries="no"), 0, self.job.log)
+        self.assertEqual([self.job.match(no)["result"] for no in (1, 2, 3, 6)],
+                         ["1", "2", None, "X"])
+        self.assertEqual(self.job.match(6)["kickoff"], z(KICK))     # not typed: the loaded one
+        # and what the source tells later still comes in
+        self.job.run(over + timedelta(hours=4), {LIVE_INFO: live_info(), BEFORE_DATE: finished()},
+                     countries="no")
+        self.assertEqual([self.job.match(no)["result"] for no in (1, 2, 3, 6)],
+                         ["1", "2", "1", "X"])
+        self.assertIn("prizes", self.job.round(name="results"))
 
     def test_typed_wins_over_loaded(self):
         self.job.manual("no", {"rounds": [typed(70001, "tipping", title="Typed", kind="saturday")]})
@@ -204,7 +307,7 @@ def popularity(n=12):
     return {"exchange": 523300, "resultPopularities": out}
 
 
-FI_ON = {"data": "on", "source": "veikkaus", "permission": "test only: nobody, never"}
+FI_ON = {"data": "on", "source": "veikkaus", "permission": "test only: nobody, 2027-03-01"}
 ROUTES = {"/sport-open-games/": [draws()], "/draws/8001/popularity": popularity()}
 
 
@@ -230,8 +333,36 @@ class VeikkausTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 veikkaus.parse_draws(bad, report)
 
+    def test_odd_answers(self):
+        """One odd round or row does not cost the others."""
+        report = Report()
+        huge = draws(rid=8002)
+        huge["jackpots"] = [{"id": "EXTRA_MONEY", "amount": 10 ** 400}]
+        words = dict(draws(rid=8003), jackpots=[{"id": "EXTRA_MONEY", "amount": "5"}])
+        odd = [draws(rid=rid) for rid in (0, 10 ** 9, "8004", True)] + [
+            dict(draws(rid=8005), **change) for change in (
+                {"closeTime": None}, {"closeTime": 10 ** 18}, {"closeTime": 0}, {"rows": None},
+                {"rows": draws()["rows"][::-1]}, {"gameRuleSet": {}}, {"jackpots": 7},
+                {"gameRuleSet": {"basePrice": 10 ** 9}}, {"gameRuleSet": {"basePrice": 0}})]
+        rounds = veikkaus.parse_draws([draws(), None, 7, {}, huge, words] + odd, report)
+        self.assertEqual([(r["round_id"], r["carryover"]) for r in rounds],
+                         [(8001, 5000000), (8002, None), (8003, None)])
+        self.assertEqual(len(report.warnings), 3 + len(odd))
+        answer = popularity()
+        for i, value in enumerate((10 ** 400, -1, None, "5012", True, 50.12)):
+            answer["resultPopularities"][3 * i]["percentage"] = value
+        answer["resultPopularities"] += [None, {}, {"eventId": [], "outcomes": [["1"]]}]
+        veikkaus.add_popularity(rounds[0], answer, report)
+        self.assertEqual([bool(m["play_pct"]) for m in rounds[0]["matches"]],
+                         [False] * 6 + [True] * 6)
+
     def test_refused_without_permission(self):
-        for extra in ({}, {"permission": ""}, {"permission": "  "}, {"permission": True}):
+        texts = ("", "  ", True, None, 7, ["Somebody, 2027-03-01"], "no", "none yet", "TODO",
+                 "asked, waiting for the answer", "2027-03-01", "x 2027-03-01",
+                 "<who gave it, and when>", "<who gave it, and the day as YYYY-MM-DD>",
+                 "<Somebody>, 2027-03-01", "Somebody, YYYY-MM-DD", "Somebody, 2027-02-30",
+                 "Somebody, 2027-03-06", "Somebody, 1 March")       # 6 March: tomorrow
+        for extra in [{}] + [{"permission": text} for text in texts]:
             job = Job(self, {"fi": dict({"data": "on", "source": "veikkaus"}, **extra)})
             self.assertEqual(job.run(FRIDAY, ROUTES, force=True), 0)
             self.assertEqual(job.client.urls, [], extra)
@@ -248,10 +379,53 @@ class VeikkausTest(unittest.TestCase):
         job.run(FRIDAY + timedelta(hours=2), {"/sport-open-games/": [draws()],
                                               "/popularity": HttpError("down")})
         self.assertEqual(job.round(8001, country="fi")["turnover"], 523300)
+        # but not for another match in the same place
+        other = draws()
+        other["rows"][0]["outcome"]["home"]["name"] = "Another club"
+        job.run(FRIDAY + timedelta(hours=4), {"/sport-open-games/": [other],
+                                              "/popularity": HttpError("down")})
+        self.assertEqual([bool(m["play_pct"]) for m in job.round(8001, country="fi")["matches"]],
+                         [False] + [True] * 11)
         # after the close nothing is asked about the closed round, its values stay
         job.run(SALE_STOP + timedelta(hours=1), {"/sport-open-games/": []})
         self.assertFalse(any("popularity" in u for u in job.client.urls))
         self.assertEqual(job.round(8001, country="fi")["turnover"], 523300)
+
+    def test_percentages_are_asked_for_six_open_rounds_at_most(self):
+        job = Job(self, {"fi": FI_ON})
+        listed = [draws(rid=8000 + i, close=SALE_STOP + timedelta(hours=i)) for i in range(8)]
+        job.run(SALE_STOP, {"/sport-open-games/": listed, "/popularity": popularity()})
+        self.assertEqual(job.client.urls, [veikkaus.URL_DRAWS] + [
+            veikkaus.URL_POPULARITY % (8001 + i) for i in range(6)])    # 8000 is closed
+
+    def test_a_round_that_leaves_the_list_a_minute_early_stays(self):
+        """Several rounds of one game may be open, so another one does not take its place."""
+        job = Job(self, {"fi": FI_ON})
+        later = draws(rid=8002, close=SALE_STOP + timedelta(days=1))
+        job.run(FRIDAY, {"/sport-open-games/": [draws(), later], "/popularity": popularity()})
+        job.run(SALE_STOP - timedelta(minutes=1), {"/sport-open-games/": [later],
+                                                   "/popularity": popularity()})
+        self.assertEqual([r["round_id"] for r in job.doc("fi")["rounds"]], [8001, 8002])
+        job.run(SALE_STOP, {"/sport-open-games/": [later], "/popularity": popularity()})
+        self.assertEqual([r["status"] for r in job.doc("fi")["rounds"]], ["closed", "open"])
+
+    def test_nothing_else_leads_to_the_source(self):
+        """Every other way to have the country on, and the source itself has nothing to run."""
+        for entry in ({"data": "on", "source": "manual"}, {"data": "on"}, {"source": "veikkaus"},
+                      {"data": "on", "source": "norsk_tipping"},
+                      dict(FI_ON, data="off"), dict(FI_ON, data="On"), dict(FI_ON, data=True),
+                      dict(FI_ON, source="Veikkaus"), dict(FI_ON, source=["veikkaus"])):
+            job = Job(self, {"fi": entry})
+            self.assertEqual(job.run(FRIDAY, ROUTES, force=True), 0, job.log)
+            self.assertEqual(job.client.urls, [], entry)
+        job = Job(self, {"no": {"data": "on", "source": "veikkaus",
+                                "permission": FI_ON["permission"]}})
+        job.run(FRIDAY, ROUTES, force=True)
+        self.assertEqual(job.client.urls, [])
+        with open(veikkaus.__file__, encoding="utf-8") as f:
+            source = f.read()
+        self.assertNotIn("__main__", source)
+        self.assertNotRegex(source, r"import .*(http|urllib|socket|subprocess|Client)")
 
 
 class ValidatorTest(unittest.TestCase):

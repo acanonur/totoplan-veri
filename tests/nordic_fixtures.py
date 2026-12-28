@@ -102,6 +102,29 @@ def set_score(g, no, home, away, confirmed=False, outcome=None, status=None):
     return g
 
 
+PRIZES = {"tenGroup": {"numberOfWinners": 900, "amount": {"amount": "410.00", "currency": "NOK"}},
+          "elevenGroup": {"numberOfWinners": 40,
+                          "amount": {"amount": "7185.00", "currency": "NOK"}},
+          "twelveGroup": {"numberOfWinners": 0}}
+
+
+def finished(rid=70001, **values):
+    """A coupon that is over: twelve confirmed 1-0 and the prizes."""
+    g = game(rid, status="DONE", prizes=PRIZES, **values)
+    for no in range(1, 13):
+        set_score(g, no, 1, 0, confirmed=True)
+    return g
+
+
+def withdraw(g, no, outcome=None, confirmed=False):
+    """Match `no` was cancelled, stopped or moved; with an outcome: the sign drawn by lot."""
+    m = g["matches"][no - 1]
+    m["withdraws"] = {"fullTime": True, "halfTime": True}
+    if outcome:
+        m["results"]["fullTime"] = {"outcome": outcome, "gameEngineConfirmation": confirmed}
+    return g
+
+
 class Client:
     """Fake HTTP client. `routes`: a part of the URL -> document, or an exception to raise."""
 
@@ -160,6 +183,11 @@ class Job:
             code = run_nordic.main(argv, client=self.client)
         self.log = text.getvalue()
         return code
+
+    def kept(self, country="no"):
+        """The country's part of the state."""
+        with open(self.state, encoding="utf-8") as f:
+            return json.load(f)["countries"][country]
 
     def path(self, country, name):
         return os.path.join(self.out, country, "v1", name + ".json")

@@ -6,6 +6,8 @@ Money is in the country's unit: whole kroner, euro cents.
 """
 
 import math
+import re
+import unicodedata
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -21,6 +23,13 @@ ZONES = {"no": "Europe/Oslo", "fi": "Europe/Helsinki"}
 KINDS = ("midweek", "saturday", "sunday")
 SIGNS = ("1", "X", "2")
 
+# the apps read whole numbers of at most nine digits; only money may be larger
+MAX_COUNT, MAX_MONEY, MAX_GOALS = 999999999, 10 ** 13 - 1, 99
+YEARS = range(2000, 2100)               # a time outside is a placeholder or a slip
+
+_HIDDEN = ("Cc", "Cf", "Cs", "Co")      # control and format characters, halves of one, private ones
+_TAG = re.compile("<[^<>]*>")
+
 ROUND_KEYS = ("game", "round_id", "kind", "title", "week", "opens_at", "closes_at", "row_price",
               "turnover", "carryover", "cancelled", "matches")
 MATCH_KEYS = ("no", "home", "away", "home_short", "away_short", "league", "kickoff", "play_pct",
@@ -33,15 +42,28 @@ def is_int(x):
     return isinstance(x, int) and not isinstance(x, bool)
 
 
+def is_count(x, most=MAX_COUNT):
+    return is_int(x) and 0 <= x <= most
+
+
+def is_id(x):
+    return is_count(x) and x > 0
+
+
 def is_num(x):
-    return (is_int(x) or isinstance(x, float)) and math.isfinite(x)
+    return is_int(x) or (isinstance(x, float) and math.isfinite(x))
 
 
 def text(x, limit=60):
-    """A trimmed one-line string, or None when there is nothing."""
+    """A trimmed one-line string without markup and hidden characters, or None.
+
+    text(text(x)) is text(x): the validator relies on it.
+    """
     if not isinstance(x, str):
         return None
-    return " ".join(x.split())[:limit].strip() or None
+    shown = "".join(c for c in x if c.isspace() or unicodedata.category(c) not in _HIDDEN)
+    shown = _TAG.sub(" ", shown).replace("<", " ").replace(">", " ")
+    return " ".join(shown.split())[:limit].strip() or None
 
 
 def amount(x):
@@ -49,10 +71,10 @@ def amount(x):
     if isinstance(x, bool):
         return None
     try:
-        value = float(x)
-    except (TypeError, ValueError, OverflowError):
+        value = int(round(float(x)))
+    except (TypeError, ValueError, OverflowError):      # also nan and infinite
         return None
-    return int(round(value)) if math.isfinite(value) and 0 <= value < 1e13 else None
+    return value if 0 <= value <= MAX_MONEY else None
 
 
 def percent_triple(values):
@@ -64,13 +86,22 @@ def percent_triple(values):
     return list(values)
 
 
+def sign_of(goals):
+    return "1" if goals[0] > goals[1] else "2" if goals[1] > goals[0] else "X"
+
+
+def _z(dt):
+    dt = dt.astimezone(UTC)
+    return iso_z(dt) if dt.year in YEARS else None
+
+
 def utc_time(x):
     """'...Z' from an ISO time with a zone, else None."""
     if not isinstance(x, str):
         return None
     try:
         dt = datetime.fromisoformat(x.replace("Z", "+00:00"))
-        return iso_z(dt) if dt.tzinfo else None
+        return _z(dt) if dt.tzinfo else None
     except (ValueError, OverflowError):
         return None
 
@@ -79,7 +110,7 @@ def from_millis(x):
     if not is_int(x):
         return None
     try:
-        return iso_z(datetime.fromtimestamp(x / 1000, tz=UTC))
+        return _z(datetime.fromtimestamp(x / 1000, tz=UTC))
     except (ValueError, OverflowError, OSError):
         return None
 

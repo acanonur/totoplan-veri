@@ -38,7 +38,7 @@ ones (`status`, `is_default`):
 | Field | Needed | Meaning |
 |---|---|---|
 | `game` | yes | `tipping` (12 matches); `vakio10`, `vakio11`, `vakio12`, `vakio` (13), `vakio14` |
-| `round_id` | yes | positive number. The same as a loaded round's: the typed one wins |
+| `round_id` | yes | positive number of at most 9 digits. The same as a loaded round's: the typed one wins |
 | `title` | yes | text |
 | `closes_at` | yes | ISO time with a zone, e.g. `2027-01-09T14:55:00Z` |
 | `matches` | yes | exactly the game's count; each at least `home` and `away` |
@@ -53,23 +53,47 @@ ones (`status`, `is_default`):
 
 A typed result has `status` `NS`, `LIVE` or `FT`; `result` is `"1"`, `"X"` or `"2"`
 and only with `FT` (`official` is then true unless you say otherwise; `drawn: true`
-for a sign drawn by lot, without a score). Matches you leave out are `NS`.
+for a sign drawn by lot, without a score). Matches you leave out are `NS`; over a loaded
+round they keep the loaded result, so one missing sign can be typed alone.
 
-A round with a mistake is left out with a warning in the log; the others are kept.
-A file that is not valid JSON changes nothing (exit code 2, the old files stay).
+A round with a mistake stays as it was in the last run, with a warning in the log; a new
+one is left out. When the file is not valid JSON, all typed rounds stay as they were, the
+loaded coupons and their results go on, and the step ends with exit code 2 on every run
+until the file is repaired. To remove a round, take it out of the file.
 
 ## The files
 
 `coupons.json` holds the open rounds and, for 3 hours after closing, the closed
 ones. `results.json` keeps a round for 35 days after closing. A file is written when
 something but the time changes, and at least every 6 hours while the source answers
-(not when off). A file that does not pass `nordic_data/validate.py` is never
-written.
+(not when off). While matches are played `results.json` is written at least every 30
+minutes, but only when the source spoke of every one of them in the last 20: the apps
+say "delayed" when the file is older than 45 minutes. A file that does not pass
+`nordic_data/validate.py` is never written; a single round that does not is left out
+with a warning.
+
+What a result says (Norway):
+
+* `FT` only when the operator has confirmed the sign. It then counts whatever else is
+  odd: a score that does not fit it is left out. Later only another confirmed sign can
+  change it.
+* `LIVE` has the running score of the 90 minutes.
+* `NS` with `postponed: true`: the match was withdrawn (cancelled, stopped or moved) and
+  its sign is not drawn yet. The match in `coupons.json` has `cancelled: true`. After the
+  draw it is `FT` with `drawn: true` and no score.
 
 Rate (`nordic_data/schedule.py`): the open coupons once an hour, every 15 minutes in
 the 3 hours before a sale stop. Results: every tick while a match is due or played;
 hourly from 4 hours after the last kick-off, every 6 hours after 48 hours, nothing
-after 14 days. At most 3 requests per run for Norway.
+after 14 days or once the coupon is finished with 12 confirmed signs and its prizes.
+At most 3 requests per run for Norway: the open coupons first; the results address when
+those leave something open (a match without a score, withdrawn, or older than 100
+minutes without a result).
+
+What is known is kept in the state (`--state`). If the state is lost, damaged or older
+than the published files (a deploy that failed), the rounds, signs and prizes of the
+published files are taken over, so nothing that was published goes away and the coupon is
+followed on. Only a state lost while the country is off cannot be brought back.
 
 ## Run and test
 

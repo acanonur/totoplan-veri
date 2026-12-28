@@ -1,8 +1,8 @@
 """Rounds typed by hand: nordic/manual/<country>.json (see nordic/README.md).
 
 The same shape as "rounds" of coupons.json without the computed fields
-(status, is_default), plus optional "results". A round with a mistake is left
-out with a warning; a file that is not readable raises ValueError.
+(status, is_default), plus optional "results", a list of the results that are
+known (build.merge fills in the others).
 """
 
 import json
@@ -34,7 +34,7 @@ def _optional_time(x, what):
 
 
 def _optional_money(x, what):
-    _need(x is None or (model.is_int(x) and x >= 0), what + " must be a whole number")
+    _need(x is None or model.is_count(x, model.MAX_MONEY), what + " must be a whole number")
     return x
 
 
@@ -78,8 +78,8 @@ def _result(r, matches):
         out["official"] = r.get("official", True)
     _need(all(isinstance(out[k], bool) for k in ("official", "postponed", "drawn", "extra_time")),
           "results %d: a yes/no field" % no)
-    _need(goals == (None, None) or all(model.is_int(g) and g >= 0 for g in goals),
-          "results %d: give both scores or none" % no)
+    _need(goals == (None, None) or all(model.is_count(g, model.MAX_GOALS) for g in goals),
+          "results %d: give both scores (0 to 99) or none" % no)
     _need((sign in model.SIGNS) if status == "FT" else sign is None,
           "results %d: result is \"1\", \"X\" or \"2\" for FT, else null" % no)
     _need(status != "NS" or goals == (None, None), "results %d: NS has no score" % no)
@@ -88,8 +88,7 @@ def _result(r, matches):
     _need(status == "NS" or not out["postponed"], "results %d: postponed only for NS" % no)
     _need(not out["drawn"] or goals == (None, None), "results %d: a drawn sign has no score" % no)
     if status == "FT" and goals != (None, None):
-        _need(sign == ("1" if goals[0] > goals[1] else "2" if goals[1] > goals[0] else "X"),
-              "results %d: the sign does not fit the score" % no)
+        _need(sign == model.sign_of(goals), "results %d: the sign does not fit the score" % no)
     return out
 
 
@@ -100,7 +99,7 @@ def _round(country, r):
     _need(r.get("game") in model.GAMES[country], "unknown game %r" % r.get("game"))
     count, price = model.GAMES[country][r["game"]]
     rid = r.get("round_id")
-    _need(model.is_int(rid) and rid > 0, "round_id must be a positive number")
+    _need(model.is_id(rid), "round_id must be a positive number of at most 9 digits")
     matches = r.get("matches")
     _need(isinstance(matches, list) and len(matches) == count, "%d matches are needed" % count)
     matches = [_match(i + 1, m) for i, m in enumerate(matches)]
@@ -115,15 +114,13 @@ def _round(country, r):
     row_price = r.get("row_price")
     if row_price is None:
         row_price = price
-    _need(model.is_int(row_price) and row_price > 0, "row_price")
+    _need(model.is_count(row_price) and row_price > 0, "row_price")
     _need(isinstance(r.get("cancelled", False), bool), "cancelled")
     results = None
     if r.get("results") is not None:
         _need(isinstance(r["results"], list), "results must be a list")
-        given = [_result(x, matches) for x in r["results"]]
-        by_no = {x["no"]: x for x in given}
-        _need(len(by_no) == len(given), "results: a match twice")
-        results = [by_no.get(m["no"]) or model.new_result(m["no"], m["kickoff"]) for m in matches]
+        results = [_result(x, matches) for x in r["results"]]
+        _need(len({x["no"] for x in results}) == len(results), "results: a match twice")
     return {"game": r["game"], "round_id": rid, "kind": kind, "title": title, "week": week,
             "opens_at": _optional_time(r.get("opens_at"), "opens_at"), "closes_at": closes,
             "row_price": row_price, "turnover": _optional_money(r.get("turnover"), "turnover"),
@@ -131,27 +128,53 @@ def _round(country, r):
             "cancelled": r.get("cancelled", False), "matches": matches, "results": results}
 
 
-def load(folder, country, report):
-    """The typed rounds of a country; [] when there is no file."""
-    path = os.path.join(folder, country + ".json")
+def _read(path):
+    """The rounds as they are typed; [] when there is no file."""
     if not os.path.exists(path):
         return []
     try:
         with open(path, encoding="utf-8") as f:
             doc = json.load(f)
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, RecursionError) as exc:
         raise ValueError("%s is not readable: %s" % (path, exc)) from exc
     rounds = doc.get("rounds") if isinstance(doc, dict) else None
     if not isinstance(rounds, list):
         raise ValueError("%s has no list \"rounds\"" % path)
-    out, seen = [], set()
+    return rounds
+
+
+def _good(country, rounds):
+    """{round_id: round} of those without a mistake, and [(place, round, mistake)]"""
+    good, bad = {}, []
     for i, r in enumerate(rounds):
         try:
             parsed = _round(country, r)
-            _need(parsed["round_id"] not in seen, "this round_id is there twice")
+            _need(parsed["round_id"] not in good, "this round_id is there twice")
+            good[parsed["round_id"]] = parsed
         except (ValueError, TypeError, AttributeError, KeyError, OverflowError) as exc:
-            report.warn("%s: typed round %d is left out: %s" % (country, i + 1, exc))
-            continue
-        seen.add(parsed["round_id"])
-        out.append(parsed)
-    return out
+            bad.append((i + 1, r, exc))
+    return good, bad
+
+
+def load(folder, country, last, report):
+    """(rounds in the common shape, was the file readable?)
+
+    `last` is what this gave in the last run. A slip in the file must not take away what
+    is published: a round with a mistake stays as it was then, and so do all of them when
+    the file is not readable.
+    """
+    before, _ = _good(country, last if isinstance(last, list) else [])
+    try:
+        rounds = _read(os.path.join(folder, country + ".json"))
+    except ValueError as exc:
+        report.warn("%s: %s; the rounds of the last good file count" % (country, exc))
+        return list(before.values()), False
+    good, bad = _good(country, rounds)
+    for place, r, mistake in bad:
+        rid = r.get("round_id") if isinstance(r, dict) else None
+        stays = model.is_int(rid) and rid not in good and rid in before
+        if stays:
+            good[rid] = before[rid]
+        report.warn("%s: typed round %d %s: %s" % (
+            country, place, "stays as it was before" if stays else "is left out", mistake))
+    return list(good.values()), True

@@ -25,10 +25,8 @@ def _str(x, optional=False):
     return isinstance(x, str) and x == model.text(x)
 
 
-def _count(x, optional=False):
-    if x is None:
-        return optional
-    return model.is_int(x) and x >= 0
+def _money(x):
+    return x is None or model.is_count(x, model.MAX_MONEY)
 
 
 def _keys(errs, where, obj, wanted, optional=()):
@@ -71,8 +69,8 @@ def _head(doc, country, extra, optional=()):
 def _round_id(errs, where, country, r, seen):
     """The count of matches of the round's game, or None."""
     rid = r["round_id"]
-    if not (model.is_int(rid) and rid > 0) or rid in seen:
-        errs.append("%s: round_id must be a positive integer, once" % where)
+    if not model.is_id(rid) or rid in seen:
+        errs.append("%s: round_id must be a positive integer of at most 9 digits, once" % where)
     else:
         seen.add(rid)
     if r["game"] not in model.GAMES[country]:
@@ -131,9 +129,9 @@ def coupons(doc, country):
             errs.append("%s: week" % where)
         if not (r["opens_at"] is None or _z(r["opens_at"])):
             errs.append("%s: opens_at" % where)
-        if not (model.is_int(r["row_price"]) and r["row_price"] > 0):
+        if not (model.is_count(r["row_price"]) and r["row_price"] > 0):
             errs.append("%s: row_price" % where)
-        if not (_count(r["turnover"], True) and _count(r["carryover"], True)):
+        if not (_money(r["turnover"]) and _money(r["carryover"])):
             errs.append("%s: money must be a whole number or null" % where)
         clock = "open" if r["closes_at"] > doc["generated_at"] else "closed"
         if r["status"] not in (clock, "cancelled"):
@@ -158,8 +156,8 @@ def _result(errs, where, m):
         errs.append("%s: a flag is not yes or no" % where)
         return
     status, sign, goals = m["status"], m["result"], (m["home_goals"], m["away_goals"])
-    if not (goals == (None, None) or all(_count(g) for g in goals)):
-        errs.append("%s: goals must be two numbers or two nulls" % where)
+    if not (goals == (None, None) or all(model.is_count(g, model.MAX_GOALS) for g in goals)):
+        errs.append("%s: goals must be two numbers up to 99 or two nulls" % where)
         return
     if status == "FT":
         if sign not in model.SIGNS:
@@ -167,8 +165,7 @@ def _result(errs, where, m):
         elif m["drawn"]:
             if goals != (None, None):
                 errs.append("%s: a drawn sign has no score" % where)
-        elif goals != (None, None) and sign != (
-                "1" if goals[0] > goals[1] else "2" if goals[1] > goals[0] else "X"):
+        elif goals != (None, None) and sign != model.sign_of(goals):
             errs.append("%s: the sign does not fit the score" % where)
     elif status not in ("NS", "LIVE"):
         errs.append("%s: status" % where)
@@ -204,7 +201,8 @@ def results(doc, country):
         prizes = r.get("prizes", [])
         if not (isinstance(prizes, list) and all(
                 isinstance(p, dict) and set(p) == {"correct", "winners", "amount"}
-                and _count(p["correct"]) and _count(p["winners"]) and _count(p["amount"], True)
+                and model.is_count(p["correct"]) and model.is_count(p["winners"])
+                and _money(p["amount"])
                 for p in prizes)):
             errs.append("%s: prizes" % where)
     return errs

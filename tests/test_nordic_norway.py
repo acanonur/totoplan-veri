@@ -1,11 +1,12 @@
 """Norway: reading a coupon, closing by the clock and the cadence of requests."""
 
 import unittest
-from datetime import timedelta
+from datetime import datetime, timedelta
+from unittest import mock
 
 from nordic_data.sources import norsk_tipping
-from tests.nordic_fixtures import (BEFORE_DATE, KICK, LIVE_INFO, SALE_STOP, Job, game, live_info,
-                               z)
+from tests.nordic_fixtures import (BEFORE_DATE, KICK, LIVE_INFO, SALE_STOP, Job, finished, game,
+                               live_info, local, set_score, z)
 from totoplan_data.http import HttpError
 from totoplan_data.report import Report
 
@@ -47,6 +48,18 @@ class NormaliseTest(unittest.TestCase):
         sunday_night = SALE_STOP + timedelta(days=1, hours=8, minutes=35)  # Sun 23:30Z
         self.assertEqual(parse(game(sale_stop=sunday_night))[0][0]["week"], 10)
 
+    def test_new_year_and_summer_time(self):
+        for sale_stop, closes, week in (
+                ("2027-01-02T15:55:00+01:00", "2027-01-02T14:55:00Z", 53),
+                ("2027-01-03T14:55:00+01:00", "2027-01-03T13:55:00Z", 53),
+                ("2027-01-04T00:25:00+01:00", "2027-01-03T23:25:00Z", 1),
+                ("2027-06-19T15:55:00+02:00", "2027-06-19T13:55:00Z", 24),
+                ("2027-03-28T14:55:00+02:00", "2027-03-28T12:55:00Z", 12)):    # the clock changed
+            g = game()
+            g["sales"]["fullTime"]["saleStopDate"] = sale_stop
+            r = parse(g)[0][0]
+            self.assertEqual((r["closes_at"], r["week"]), (closes, week))
+
     def test_percent_sums(self):
         for values, ok in (((33, 33, 31), True), ((34, 34, 35), True), ((33, 32, 31), False),
                            ((34, 35, 35), False), ((101, 0, 0), False), ((-1, 50, 51), False),
@@ -71,9 +84,65 @@ class NormaliseTest(unittest.TestCase):
         g["matches"].reverse()
         self.assertEqual(parse(g)[0][0]["matches"][0]["home"], "Arsenal")
 
+    def test_percentages_belong_to_the_place_in_the_answer(self):
+        """Row 1 is that of the match that stands first, whatever its number is."""
+        g = game()
+        g["matches"].reverse()
+        g["tips"]["fullTime"]["peoples"][0] = {"home": 10, "draw": 20, "away": 70}
+        ms = parse(g)[0][0]["matches"]
+        self.assertEqual((ms[11]["play_pct"], ms[0]["play_pct"]), ([10, 20, 70], [45, 27, 28]))
+
+    def test_names_are_plain_text(self):
+        for sent, shown in (("Ar\x00se\x07nal", "Arsenal"), ("<b>Arsenal</b>", "Arsenal"),
+                            ("Arse\u202enal", "Arsenal"), ("Ars\ud800enal", "Arsenal"),
+                            ("\ufeffArse\u200bnal\x7f\x9f", "Arsenal"),
+                            ("Ars\nenal", "Ars enal"),
+                            (" Bod\u00f8/Glimt ", "Bod\u00f8/Glimt"),
+                            ("<script>", None),
+                            ("a < b", "a b"), ("\u200b\u200b", None), ("A" * 500, "A" * 60),
+                            (["Arsenal"], None), (7, None)):
+            g = game()
+            g["matches"][0]["teams"]["home"]["webName"] = sent
+            job = Job(self)
+            other = game(70002, "SUNDAY", SALE_STOP + timedelta(days=1))
+            self.assertEqual(job.run(FRIDAY, {LIVE_INFO: live_info(g, other)}), 0, job.log)
+            r = job.round()
+            self.assertEqual(r["matches"][0]["home"] if r else None, shown, repr(sent))
+            self.assertIsNotNone(job.round(70002), repr(sent))
+
+    def test_a_time_in_an_impossible_year(self):
+        for text in ("0001-01-01T00:00:00+01:00", "0999-01-01T00:00:00Z",
+                     "1970-01-01T00:00:00Z", "2400-01-01T00:00:00Z",
+                     "9999-12-31T23:59:59-01:00", "2027-03-06T16:00:00", 0, None):
+            kick, stop = game(), game()
+            kick["matches"][3]["date"] = text
+            stop["sales"]["fullTime"]["saleStopDate"] = text
+            for g in (kick, stop):
+                job = Job(self)
+                other = game(70002, "SUNDAY", SALE_STOP + timedelta(days=1))
+                self.assertEqual(job.run(FRIDAY, {LIVE_INFO: live_info(g, other)}), 0, job.log)
+                self.assertEqual([r["round_id"] for r in job.doc()["rounds"]], [70002], text)
+
+    def test_numbers_the_apps_cannot_read(self):
+        """They read whole numbers of at most nine digits, and money of at most thirteen."""
+        other = game(70002, "SUNDAY", SALE_STOP + timedelta(days=1))
+        for rid in (10 ** 9, 10 ** 400, 0, -5, 1.5, True, "70001", None):
+            job = Job(self)
+            self.assertEqual(job.run(FRIDAY, {LIVE_INFO: live_info(game(rid), other)}), 0, job.log)
+            self.assertEqual([r["round_id"] for r in job.doc()["rounds"]], [70002], rid)
+        for amount, shown in (("9999999999999.00", 9999999999999), ("10000000000000.00", None),
+                              ("1e400", None), (10 ** 400, None), (True, None), ([], None)):
+            self.assertEqual(parse(game(turnover=amount))[0][0]["turnover"], shown)
+        g = game()
+        g["tips"]["fullTime"]["peoples"][0]["home"] = 10 ** 400
+        self.assertIsNone(parse(g)[0][0]["matches"][0]["play_pct"])
+
     def test_an_incomplete_coupon_is_skipped_with_a_warning(self):
         def missing(g):
             del g["matches"][11]
+
+        def thirteen(g):
+            g["matches"].append(dict(g["matches"][11], gameEngineSortingNumber=13))
 
         def eleven_and_a_double(g):
             g["matches"][11]["gameEngineSortingNumber"] = 1
@@ -87,7 +156,7 @@ class NormaliseTest(unittest.TestCase):
         def bad_stop(g):
             g["sales"]["fullTime"]["saleStopDate"] = "soon"
 
-        for damage in (missing, eleven_and_a_double, blank_name, no_kickoff, bad_stop):
+        for damage in (missing, thirteen, eleven_and_a_double, blank_name, no_kickoff, bad_stop):
             g = game()
             damage(g)
             report = Report()
@@ -157,6 +226,52 @@ class CloseByTheClockTest(unittest.TestCase):
         self.assertEqual([r["round_id"] for r in rounds], [70003, 70001, 70002])
         self.assertEqual([r["is_default"] for r in rounds], [True, False, False])
 
+    def test_the_next_coupon_of_the_day_does_not_take_the_place_of_this_one(self):
+        """The list may show next Saturday some minutes before the sale of this one ends."""
+        self.job.run(FRIDAY, self.routes)
+        after = {LIVE_INFO: live_info(game(70009, sale_stop=SALE_STOP + timedelta(days=7))),
+                 BEFORE_DATE: finished()}
+        self.assertEqual(self.job.run(SALE_STOP - timedelta(minutes=2), after), 0)
+        self.assertEqual([(r["round_id"], r["status"]) for r in self.job.doc()["rounds"]],
+                         [(70001, "open"), (70009, "open")])
+        self.job.run(KICK + timedelta(hours=5), after)
+        self.assertEqual(self.job.match()["result"], "1")
+
+    def test_a_fault_in_reading_does_not_stop_the_clock(self):
+        self.job.run(FRIDAY, self.routes)
+        with mock.patch.object(norsk_tipping, "parse_live_info", side_effect=RuntimeError("odd")):
+            asked = []
+            for minutes in range(120, 180, 5):
+                now = FRIDAY + timedelta(minutes=minutes)
+                self.assertEqual(self.job.run(now, self.routes), 0, self.job.log)
+                asked.append(len(self.job.client.urls))
+            self.assertEqual(asked, [1, 0, 0] * 4)      # as after any other failure
+            self.assertEqual(self.job.round()["status"], "open")
+            self.assertEqual(self.job.run(SALE_STOP, self.routes), 0, self.job.log)
+            self.assertIn("RuntimeError: odd", self.job.log)
+            self.assertEqual(self.job.round()["status"], "closed")
+
+    def test_a_day_missing_in_the_list_keeps_its_coupon(self):
+        self.job.run(FRIDAY, self.routes)
+        sunday = {LIVE_INFO: live_info(game(70002, "SUNDAY", SALE_STOP + timedelta(days=1)))}
+        for now, status in ((FRIDAY + timedelta(hours=2), "open"), (SALE_STOP, "closed")):
+            self.assertEqual(self.job.run(now, sunday), 0)
+            self.assertEqual(self.job.round()["status"], status)
+        self.assertIsNotNone(self.job.round(name="results"))
+
+    def test_a_long_list_of_coupons_does_not_push_out_the_results(self):
+        self.job.run(FRIDAY, {LIVE_INFO: live_info(game())})
+        self.job.run(KICK + timedelta(hours=5), {LIVE_INFO: live_info(), BEFORE_DATE: finished()})
+        for i in range(3):          # another list every hour, and none goes away
+            many = [game(80000 + 100 * i + n, sale_stop=SALE_STOP + timedelta(days=30 + n + 60 * i))
+                    for n in range(60)]
+            self.assertEqual(self.job.run(KICK + timedelta(hours=6 + i),
+                                          {LIVE_INFO: live_info(*many)}), 0, self.job.log)
+        self.assertEqual(self.job.match()["result"], "1")
+        for name in ("coupons", "results"):
+            self.assertEqual(len(self.job.doc(name=name)["rounds"]), 40)
+        self.assertLess(len(self.job.kept()["rounds"]), 100)
+
     def test_an_open_round_replaced_by_another_of_its_day_goes_away(self):
         self.job.run(FRIDAY, self.routes)
         self.job.run(FRIDAY + timedelta(hours=1), {LIVE_INFO: live_info(game(70005))})
@@ -219,10 +334,74 @@ class CadenceTest(unittest.TestCase):
         self.job.run(last + timedelta(days=14, minutes=2), gone, force=True)
         self.assertFalse(any(BEFORE_DATE in u for u in self.job.client.urls))
 
+    def test_hourly_again_after_the_close(self):
+        self.requests(FRIDAY)
+        self.requests(KICK, {LIVE_INFO: live_info(), BEFORE_DATE: finished()})
+        for minutes, n in ((15, 0), (30, 0), (60, 1), (75, 0), (120, 1)):
+            self.assertEqual(self.requests(KICK + timedelta(minutes=minutes),
+                                           {LIVE_INFO: live_info()}), n, minutes)
+
+    def test_a_kickoff_long_before_the_close_does_not_start_the_questions(self):
+        g = game()
+        g["matches"][0]["date"] = local(SALE_STOP - timedelta(days=5))
+        routes = {LIVE_INFO: live_info(g), BEFORE_DATE: game(60000)}
+        start = SALE_STOP - timedelta(days=2)
+        self.assertEqual(sum(self.requests(start + timedelta(minutes=5 * i), routes)
+                             for i in range(48)), 4)
+
+    def test_the_results_address_is_asked_when_a_match_should_be_over(self):
+        """live-info may go on with a running score although the result is confirmed there."""
+        self.requests(FRIDAY)
+        g, over = game(kickoffs=[KICK] * 12), game(kickoffs=[KICK] * 12)
+        for no in range(1, 13):
+            set_score(g, no, 1, 1)
+            set_score(over, no, 2, 1, confirmed=True)
+        routes = {LIVE_INFO: live_info(g), BEFORE_DATE: over}
+        self.assertEqual(self.requests(KICK + timedelta(minutes=60), routes), 1)
+        self.assertEqual(self.job.match()["status"], "LIVE")
+        self.assertEqual(self.requests(KICK + timedelta(minutes=100), routes), 2)
+        self.assertEqual((self.job.match()["status"], self.job.match()["result"]), ("FT", "1"))
+
+    def test_the_results_address_is_asked_only_for_what_is_missing(self):
+        self.requests(FRIDAY)
+        g = set_score(game(kickoffs=[KICK] * 12), 1, 1, 0, confirmed=True)
+        for no in range(2, 13):
+            set_score(g, no, 0, 0)
+        routes = {LIVE_INFO: live_info(g)}
+        self.assertEqual(self.requests(KICK + timedelta(minutes=60), routes), 1)
+        self.assertEqual(self.job.match()["result"], "1")
+        g["matches"][0].update(results={}, status={"gameEngineId": 77})     # known from before
+        self.assertEqual(self.requests(KICK + timedelta(minutes=65), routes), 1)
+        self.assertEqual(self.job.match()["result"], "1")
+
+    def test_the_prizes_are_looked_up_when_live_info_has_only_the_signs(self):
+        for change in ({"status": "OPENED"}, {"prizes": {}}):
+            self.job = Job(self)
+            self.requests(FRIDAY)
+            routes = {LIVE_INFO: live_info(dict(finished(), **change)), BEFORE_DATE: finished()}
+            self.requests(KICK + timedelta(hours=5), routes)
+            self.requests(KICK + timedelta(hours=6), routes)
+            self.assertEqual(self.job.round(name="results")["prizes"][1]["winners"], 40, change)
+
+    def test_one_address_is_asked_once_for_two_coupons(self):
+        """A coupon may get another id after its close; both have the same date to ask with."""
+        self.requests(FRIDAY)
+        self.requests(SALE_STOP, {LIVE_INFO: live_info(game(70005))})
+        routes = {LIVE_INFO: live_info(), BEFORE_DATE: set_score(game(70005), 1, 2, 0,
+                                                                 confirmed=True)}
+        self.requests(KICK + timedelta(minutes=110), routes)
+        self.assertEqual(sum(BEFORE_DATE in u for u in self.job.client.urls), 1)
+        self.assertEqual(self.job.match(1, 70005)["result"], "1")
+        self.assertEqual(self.job.match(1, 70001)["status"], "NS")
+        # also when it is asked for the other one, which is the first in the line now
+        routes[BEFORE_DATE] = set_score(routes[BEFORE_DATE], 2, 0, 1, confirmed=True)
+        self.requests(KICK + timedelta(minutes=115), routes)
+        self.assertEqual(sum(BEFORE_DATE in u for u in self.job.client.urls), 1)
+        self.assertEqual(self.job.match(2, 70005)["result"], "2")
+
     def test_nothing_more_once_done(self):
         self.requests(FRIDAY)
-        done = game(status="DONE")
-        self.requests(KICK, {LIVE_INFO: live_info(), BEFORE_DATE: done})
+        self.requests(KICK, {LIVE_INFO: live_info(), BEFORE_DATE: finished()})
         self.job.run(KICK + timedelta(minutes=5), {LIVE_INFO: live_info()}, force=True)
         self.assertFalse(any(BEFORE_DATE in u for u in self.job.client.urls))
 
@@ -243,6 +422,23 @@ class CadenceTest(unittest.TestCase):
                 LIVE_INFO: live_info(), BEFORE_DATE: game(60000)}), 3)
             asked.update(u for u in self.job.client.urls if BEFORE_DATE in u)
         self.assertEqual(len(asked), 3)     # every round gets its turn
+
+    def test_who_comes_first(self):
+        """The coupon that waited longest; one that only lacks its prizes comes last."""
+        stops = [SALE_STOP + timedelta(minutes=i) for i in range(5)]
+        self.requests(FRIDAY, {LIVE_INFO: live_info(*[game(70001 + i, sale_stop=stop)
+                                                      for i, stop in enumerate(stops)])})
+
+        def asked(minutes, answer):
+            self.requests(KICK + timedelta(minutes=minutes),
+                          {LIVE_INFO: live_info(), BEFORE_DATE: answer})
+            return [stops.index(datetime.fromisoformat(u.split("date=")[1]) - timedelta(seconds=1))
+                    for u in self.job.client.urls if BEFORE_DATE in u]
+
+        self.assertEqual(asked(10, game(60000)) + asked(15, game(60000)), [0, 1, 2, 3, 4])
+        self.assertIn(0, asked(20, dict(finished(70001), prizes={})))
+        for minutes in range(25, 100, 5):
+            self.assertNotIn(0, asked(minutes, game(60000)))
 
 
 class FailingSourceTest(unittest.TestCase):
@@ -272,6 +468,15 @@ class FailingSourceTest(unittest.TestCase):
         self.assertEqual(self.job.client.urls, [])
         self.job.run(FRIDAY + timedelta(hours=2, minutes=15), {LIVE_INFO: live_info(game())})
         self.assertEqual(len(self.job.client.urls), 1)
+
+    def test_a_list_without_a_usable_coupon_is_retried_after_a_quarter(self):
+        g = game()
+        del g["sales"]              # its results can still be read
+        now = FRIDAY + timedelta(hours=2)
+        for minutes, asked in ((0, 1), (5, 0), (15, 1)):
+            self.job.run(now + timedelta(minutes=minutes), {LIVE_INFO: live_info(g)})
+            self.assertEqual(len(self.job.client.urls), asked)
+        self.assertEqual(self.job.doc()["rounds"], self.before["rounds"])
 
     def test_the_other_country_is_not_affected(self):
         self.job.configure({"no": {"data": "on", "source": "norsk_tipping"},

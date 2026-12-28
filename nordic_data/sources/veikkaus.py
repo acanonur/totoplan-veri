@@ -1,9 +1,10 @@
 """Finland: parser of the two documented answers (open rounds, popularity).
 
-OFF. It must not be asked without a written permission of the operator; the run
-only calls fetch() when nordic/config.json holds the text of it (config.py).
-Written from the documented shape and tested with invented data only. There is
-no results source: results for Finland are typed by hand.
+OFF. It must not be asked without a written permission of the operator. This file
+sends nothing itself; run.py asks these addresses only when config.resolve() has
+found who gave the permission and the day in nordic/config.json. Written from the
+documented shape and tested with invented data only. There is no results source:
+results for Finland are typed by hand.
 """
 
 from .. import model
@@ -20,14 +21,14 @@ BY_ROWS = {n: game for game, (n, _) in model.GAMES["fi"].items()}
 
 def _parse_draw(draw):
     rid, rows = draw.get("id"), draw.get("rows")
-    if not (model.is_int(rid) and rid > 0 and isinstance(rows, list)):
+    if not (model.is_id(rid) and isinstance(rows, list)):
         raise ValueError("no id or no rows")
     game = BY_ROWS.get(len(rows))
     if not game:
         return None             # 6 to 9 and 15 or more matches: not in the app
     closes = model.from_millis(draw.get("closeTime"))
     price = draw.get("gameRuleSet", {}).get("basePrice")
-    if not (closes and model.is_int(price) and price > 0):
+    if not (closes and model.is_count(price) and price > 0):
         raise ValueError("no closing time or price")
     matches = []
     for i, row in enumerate(rows):
@@ -37,7 +38,8 @@ def _parse_draw(draw):
             raise ValueError("row %d is not usable" % i)
         matches.append(model.coupon_match(i + 1, home, away))
     extra = [j.get("amount") for j in draw.get("jackpots") or [] if j.get("id") == "EXTRA_MONEY"]
-    carryover = sum(extra) if extra and all(model.is_int(a) and a >= 0 for a in extra) else None
+    ok = extra and all(model.is_count(a, model.MAX_MONEY) for a in extra)
+    carryover = model.amount(sum(extra)) if ok else None
     return {"game": game, "round_id": rid, "kind": None,
             "title": model.text(draw.get("name")) or "Vakio",
             "week": model.iso_week(closes, "fi"),
@@ -70,7 +72,7 @@ def add_popularity(round_, doc, report):
     for row in rows:
         signs = row.get("outcomes") if isinstance(row, dict) else None
         if (isinstance(signs, list) and len(signs) == 1 and signs[0] in model.SIGNS
-                and model.is_int(row.get("eventId")) and model.is_int(row.get("percentage"))):
+                and model.is_count(row.get("eventId")) and model.is_count(row.get("percentage"))):
             # hundredths of a per cent; awdPercentage belongs to the side game
             shares[(row["eventId"], signs[0])] = round(row["percentage"] / 100, 2)
     round_["turnover"] = model.amount(doc.get("exchange"))
