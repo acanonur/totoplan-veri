@@ -7,11 +7,13 @@ failed), 2 a file could not be built validly (the old one stays) or the config
 could not be read (both countries are off then).
 
 It runs in the job that publishes the Turkish files. So a source that hangs may
-not hold it up for long, and nothing it prints may look like a command to the job.
+not hold it up for long, nothing it prints may look like a command to the job, and
+nothing it leaves behind may be too big to be pushed with them.
 """
 
 import argparse
 import copy
+import json
 import os
 import re
 import sys
@@ -35,6 +37,7 @@ TIMEOUT_S = 10
 MAX_PER_HOST = {"no": 3, "fi": 7}
 REQUESTS_S = 30                     # for all requests of a country together
 MAX_LINES, MAX_CHARS = 200, 300     # of the log
+MAX_STATE = 2_000_000               # characters; the coupons of 5 weeks need about a tenth
 
 
 class TimedClient(Client):
@@ -133,7 +136,13 @@ def main(argv=None, client=None):
         code, changed = max(code, result), changed or wrote
         requests += ["%s=%d" % kv for kv in getattr(http, "requests_by_host", {}).items()]
     if st != before:
-        state_mod.save(args.state, st)
+        if len(json.dumps(st)) <= MAX_STATE:
+            state_mod.save(args.state, st)
+        else:
+            # It is pushed together with the Turkish files, and GitHub refuses a push with a huge
+            # file. The published files have a limit of their own (nordic_data/validate.py).
+            report.warn("the state is far too big, so the old one stays")
+            code = 2
     say(report.lines())
     if requests:
         print("requests: " + ", ".join(requests))

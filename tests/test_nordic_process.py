@@ -1,5 +1,6 @@
 """run_nordic.py as a guest in the job that publishes the Turkish files: it ends in time whatever
-a source does, prints nothing the job could take for a command, and always says what it did."""
+a source does, prints nothing the job could take for a command, leaves nothing that could not be
+pushed, and always says what it did."""
 
 import contextlib
 import io
@@ -156,6 +157,28 @@ class LogTest(unittest.TestCase):
         self.assertLess(len(job.log.splitlines()), run_nordic.MAX_LINES + 10)
         self.assertIn("... and %d more lines" % (10000 - run_nordic.MAX_LINES), job.log)
         self.assertIn("result: changed=False, exit=0", job.log)
+
+
+class SizeTest(unittest.TestCase):
+    def test_a_huge_state_is_not_kept(self):
+        """GitHub refuses a push with a file above 100 MB, and the Turkish files are in that push."""
+        job, real = Job(self), run.run_country
+        self.assertEqual(job.run(FRIDAY, {LIVE_INFO: live_info(game())}), 0)
+        with open(job.state, encoding="utf-8") as f:
+            first = f.read()
+        self.assertLess(len(first) * 40, run_nordic.MAX_STATE)      # 5 weeks: about 20 coupons
+
+        def flood(country, entry, st, *args):
+            result = real(country, entry, st, *args)
+            st["countries"][country]["more"] = ["x" * 1000] * (run_nordic.MAX_STATE // 1000)
+            return result
+
+        with mock.patch.object(run, "run_country", flood):
+            self.assertEqual(job.run(FRIDAY + timedelta(minutes=5)), 2)
+        self.assertIn("WARNING: the state is far too big", job.log)
+        with open(job.state, encoding="utf-8") as f:
+            self.assertEqual(f.read(), first)
+        self.assertEqual(job.run(FRIDAY + timedelta(minutes=10)), 0)
 
 
 class OutputTest(unittest.TestCase):
