@@ -484,7 +484,7 @@ class FailingSourceTest(unittest.TestCase):
         self.job.manual("fi", {"rounds": []})
         self.assertEqual(self.job.run(FRIDAY + timedelta(hours=2),
                                       {LIVE_INFO: RuntimeError("boom")}), 0)
-        self.assertEqual(self.job.doc("fi")["data"], "on")
+        self.assertEqual(self.job.doc("fi", "results")["data"], "on")
         self.assertEqual(self.job.doc()["rounds"], self.before["rounds"])
 
 

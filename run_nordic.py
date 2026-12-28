@@ -93,6 +93,16 @@ def say(lines):
         print("... and %d more lines" % (len(lines) - MAX_LINES))
 
 
+def show(lines):
+    """What was typed and what is wrong, on the page of the run in GitHub: whoever typed a
+    round sees there what was understood, without a look into the log."""
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    lines = [plain(line) for line in lines if ": typed" in line or "WARNING" in line]
+    if path and lines:
+        with open(path, "a", encoding="utf-8") as f:
+            f.write("### Norway and Finland\n\n~~~\n%s\n~~~\n" % "\n".join(lines[:MAX_LINES]))
+
+
 def parse_args(argv):
     p = argparse.ArgumentParser(description="Build the files for Norway and Finland")
     p.add_argument("--out", default=os.path.join(HERE, "site"))
@@ -145,6 +155,7 @@ def main(argv=None, client=None):
             report.warn("the state is far too big, so the old one stays")
             code = 2
     say(report.lines())
+    show(report.lines())
     if requests:
         print("requests: " + ", ".join(requests))
     print("result: changed=%s, exit=%d" % (changed, code))

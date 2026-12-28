@@ -10,14 +10,13 @@ terms and limits: `../SOURCES.md`, sections 6 and 7.
 `nordic/config.json`, one entry per country:
 
 ```json
-{"no": {"data": "off", "source": "norsk_tipping"},
+{"no": {"data": "on", "source": "norsk_tipping"},
  "fi": {"data": "off", "source": "manual"}}
 ```
 
-Both start switched off: then no request is sent and both files say `"data": "off"`.
+For a country that is off no request is sent and both files say `"data": "off"`.
 
-* To switch a country on, set its `data` to `"on"` and commit. Finland also needs a
-  written permission (below).
+* To switch a country on, set its `data` to `"on"` and commit.
 * To switch a country off, set its `data` to `"off"` and commit. From the next run
   on there is no request for it, both files say `"data": "off"` and the open rounds
   are gone. The app asks again after 6 hours (`next_check_after_s`). The steps in the
@@ -27,15 +26,42 @@ Both start switched off: then no request is sent and both files say `"data": "of
   off for both countries: the switch must also work for someone who makes a slip. The
   step then ends with exit code 2 and a warning in its log, on every run until the file
   is repaired.
-* `"source": "manual"`: only the rounds typed by hand.
+* `"source": "manual"`: only the rounds typed by hand (below). While none is open or closed
+  in the last 3 hours, `coupons.json` says `"data": "off"`, so that the apps ask for the
+  matches and do not say that there is no round; it is read again after an hour. The typed
+  results stay in `results.json`.
 * `"source": "veikkaus"` (Finland) also needs `"permission": "<who gave it, and the
   day as YYYY-MM-DD>"`, with the real name and day in place of the part in `< >`.
   Without that the country stays off. Do not add it without a written permission of
   the operator.
 
-## A round by hand
+## A Finnish round by hand: `manual/fi.txt`
 
-Put it in `nordic/manual/no.json` or `fi.json` (see `manual/example.json`):
+Plain text, one block per round; `../README.md`, "Adding a Finnish round by hand", has the
+steps in the GitHub web page.
+
+| Line | Needed | Meaning |
+|---|---|---|
+| `round:` | yes, first | a number that was never used before, at most 9 digits |
+| `name:` | yes | the name of the round |
+| `closes:` | yes | day.month.year hour:minute in Finnish time |
+| `price:` | no | one row in euros, `0,10`; else the price of the game |
+| `Home - Away` | yes | 10 to 14 lines in the order of the coupon; their number decides the game |
+| `row:` | no | the correct row: `1`, `X`, `2`, and `?` for a match not known yet; only after the close |
+
+The words also work in Turkish: `tur`, `ad`, `kapanış`, `fiyat`, `sonuç`. A line that starts
+with `#` is not read. Numbers in front of the matches must count up from 1. Lines without a
+letter are skipped, and each team may stand on its own line, so a list copied from a page
+works in most cases; shares, times and odds beside the teams are a mistake. What was read, and
+every mistake with its line, is in the log and on the page of the run.
+
+A round with a mistake stays as it was in the last run; a new one is left out. A line before
+the first `round:` belongs to nothing: then all typed rounds stay as they were and the step
+ends with exit code 2.
+
+## A round by hand as JSON
+
+The longer form, for both countries and with every field. Put it in `nordic/manual/no.json` or `fi.json` (see `manual/example.json`):
 `{"rounds": [ ... ]}`. A round has the fields of `coupons.json` without the computed
 ones (`status`, `is_default`):
 

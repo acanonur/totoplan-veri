@@ -381,7 +381,7 @@ def run_country(country, entry, st, client, now, out_dir, manual_dir, force, rep
     old = {name: _old(paths[name], name, country) for name in NAMES}
     (work, lost), code, rounds = _entry(st, country, report), 0, []
     if on:
-        typed, readable = manual.load(manual_dir, country, work.get("typed"), report)
+        typed, readable = manual.load(manual_dir, country, work.get("typed"), now, report)
         if not readable:
             code = 2
             if source not in UPDATE and not isinstance(work.get("typed"), list):
@@ -400,6 +400,11 @@ def run_country(country, entry, st, client, now, out_dir, manual_dir, force, rep
                             % (country, r["round_id"]))
         docs = {"coupons": build.coupons(country, rounds, now),
                 "results": build.results(country, rounds, now)}
+        if source not in UPDATE and not docs["coupons"]["rounds"]:
+            # Nobody typed the next round yet. "There is no open round" would be wrong; with
+            # "off" the apps ask for the matches, as they do without any data.
+            docs["coupons"] = dict(build.off(country, now)[0],
+                                   next_check_after_s=build.NEXT_CHECK_TYPED)
     else:
         docs = dict(zip(NAMES, build.off(country, now)))
 

@@ -2,13 +2,18 @@
 
 The same shape as "rounds" of coupons.json without the computed fields
 (status, is_default), plus optional "results", a list of the results that are
-known (build.merge fills in the others).
+known (build.merge fills in the others). Finland also has a plain text file, fi.txt
+(manual_text.py).
 """
 
 import json
 import os
+from zoneinfo import ZoneInfo
+
+from totoplan_data.timeutil import parse_z
 
 from .. import model
+from . import manual_text
 
 ROUND_EXTRA = ("results",)
 MATCH_COMPUTED = ("no",)
@@ -94,6 +99,7 @@ def _result(r, matches):
 
 def _round(country, r):
     _need(isinstance(r, dict), "not an object")
+    _need(r.get("mistake") is None, r.get("mistake"))       # found while the text was read
     unknown = set(r) - set(model.ROUND_KEYS) - set(ROUND_EXTRA)
     _need(not unknown, "unknown field %s" % ", ".join(sorted(unknown)))
     _need(r.get("game") in model.GAMES[country], "unknown game %r" % r.get("game"))
@@ -128,18 +134,27 @@ def _round(country, r):
             "cancelled": r.get("cancelled", False), "matches": matches, "results": results}
 
 
-def _read(path):
-    """The rounds as they are typed; [] when there is no file."""
+def _file(path, read, without):
+    """What read makes of the text of the file; without: when there is no file."""
     if not os.path.exists(path):
-        return []
+        return without
     try:
-        with open(path, encoding="utf-8") as f:
-            doc = json.load(f)
+        with open(path, encoding="utf-8-sig") as f:
+            return read(f.read())
     except (OSError, ValueError, RecursionError) as exc:
         raise ValueError("%s is not readable: %s" % (path, exc)) from exc
+
+
+def _read(folder, country, now):
+    """The rounds as they are typed, of both files; [] when there is none."""
+    path = os.path.join(folder, country + ".json")
+    doc = _file(path, json.loads, {"rounds": []})
     rounds = doc.get("rounds") if isinstance(doc, dict) else None
     if not isinstance(rounds, list):
         raise ValueError("%s has no list \"rounds\"" % path)
+    if country == manual_text.COUNTRY:
+        rounds = rounds + _file(os.path.join(folder, country + ".txt"),
+                                lambda text: manual_text.parse(text, now), [])
     return rounds
 
 
@@ -156,20 +171,34 @@ def _good(country, rounds):
     return good, bad
 
 
-def load(folder, country, last, report):
-    """(rounds in the common shape, was the file readable?)
+def _tell(country, r, report):
+    """What was understood, for the person who typed it."""
+    at = parse_z(r["closes_at"]).astimezone(ZoneInfo(model.ZONES[country]))
+    known = sum(m["status"] == "FT" for m in r["results"] or [])
+    report.info("%s: typed: round %d, %s, %d matches (%s - %s ... %s - %s), closes %s (%s)%s" % (
+        country, r["round_id"], r["title"], len(r["matches"]),
+        r["matches"][0]["home"], r["matches"][0]["away"],
+        r["matches"][-1]["home"], r["matches"][-1]["away"],
+        at.strftime("%a %d.%m.%Y %H:%M"), model.ZONES[country],
+        ", %d results" % known if known else ""))
 
-    `last` is what this gave in the last run. A slip in the file must not take away what
+
+def load(folder, country, last, now, report):
+    """(rounds in the common shape, were the files readable?)
+
+    `last` is what this gave in the last run. A slip in a file must not take away what
     is published: a round with a mistake stays as it was then, and so do all of them when
-    the file is not readable.
+    a file is not readable.
     """
     before, _ = _good(country, last if isinstance(last, list) else [])
     try:
-        rounds = _read(os.path.join(folder, country + ".json"))
+        rounds = _read(folder, country, now)
     except ValueError as exc:
         report.warn("%s: %s; the rounds of the last good file count" % (country, exc))
         return list(before.values()), False
     good, bad = _good(country, rounds)
+    for r in good.values():
+        _tell(country, r, report)
     for place, r, mistake in bad:
         rid = r.get("round_id") if isinstance(r, dict) else None
         stays = model.is_int(rid) and rid not in good and rid in before

@@ -171,6 +171,12 @@ class Job:
                   encoding="utf-8") as f:
             f.write(doc if isinstance(doc, str) else json.dumps(doc))
 
+    def manual_text(self, text):
+        """nordic/manual/fi.txt"""
+        with open(os.path.join(self.root, "nordic", "manual", "fi.txt"), "w",
+                  encoding="utf-8") as f:
+            f.write(text)
+
     def run(self, now, routes=None, force=False, countries=None):
         self.client = Client(routes or {})
         argv = ["--out", self.out, "--state", self.state, "--config", self.config, "--now", z(now)]

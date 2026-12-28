@@ -195,12 +195,15 @@ Aynı depo, Norveç ve Finlandiya uygulamaları için de dosya üretir:
 çalışır; hata verse de Türkiye yayınını durdurmaz. Kaynak yanıt vermezse yarım dakika
 sonra vazgeçer.
 
-**Başlangıçta iki ülke de kapalıdır**; güncel durum `nordic/config.json` dosyasında yazar.
-Kapalı bir ülke için hiç istek gönderilmez, dosyalarında yalnızca `"data": "off"` yazar.
-Finlandiya yazılı izin olmadan açılmaz. Norveç açılırsa veri, operatörün kendi sitesinin de
-kullandığı, herkese açık ama belgelenmemiş bir adresten okunur. Bu konuda operatörle
-yapılmış bir anlaşma **yoktur** (`SOURCES.md`, bölüm 6). Operatör itiraz ederse Norveç'i
-hemen kapatın.
+**Hangi ülkenin açık olduğu `nordic/config.json` dosyasında yazar.** Kapalı bir ülke için hiç
+istek gönderilmez, dosyalarında yalnızca `"data": "off"` yazar.
+
+* **Norveç** (28 Aralık 2026'dan beri açık): veri, operatörün kendi sitesinin de kullandığı,
+  herkese açık ama belgelenmemiş bir adresten okunur. Bu konuda operatörle yapılmış bir
+  anlaşma **yoktur** (`SOURCES.md`, bölüm 6). Operatör itiraz ederse Norveç'i hemen kapatın.
+* **Finlandiya**: operatörün sayfası yazılı izin olmadan otomatik okunmaz (`SOURCES.md`,
+  bölüm 7). İzin gelene kadar turları siz yazabilirsiniz; adımlar aşağıda, "Finlandiya'ya
+  elle tur eklemek" başlığında.
 
 **Bir ülkeyi kapatmak** (tarayıcıdan, programlama gerekmez; örnek Norveç):
 
@@ -220,8 +223,8 @@ hemen kapatın.
    sözcüğünün karşısında `off` yazmalı. Uygulamalar, dosyayı bir sonraki okumalarında veri
    olmadığını görür.
 
-Açmak için aynı yerde `"on"` yazın. Finlandiya'nın satırı `"fi"` ile başlar;
-orayı yazılı izin olmadan açmayın.
+Açmak için aynı yerde `"on"` yazın. Finlandiya'nın satırı `"fi"` ile başlar; orada
+`"source": "manual"` yazdığı sürece yalnızca elle yazılan turlar yayınlanır.
 Dosya bozulursa (tırnak ya da virgül eksikse) **iki ülke de kapalı sayılır**; nedeni,
 çalıştırmanın **Build the Nordic files** adımının günlüğünde yazar. Dosya düzelince veri geri
 gelir. Kapatmak yeni istekleri ve yayını durdurur; eski kopyalar `data/nordic/state.json`
@@ -232,6 +235,46 @@ bir, kupon kapanmadan önceki 3 saatte 15 dakikada bir, maç sırasında 5 dakik
 Güncellemezseniz eskisi gibi çalışır, ama Norveç yalnızca Türkiye kurallarıyla başlayan
 çalıştırmalarda yenilenir: sakin günde yaklaşık 2 saatte bir, yani canlı sonuçlar geç gelir.
 Ayrıntılar: `nordic/README.md` ve `SOURCES.md` bölüm 6-7.
+
+### Finlandiya'ya elle tur eklemek
+
+Bir tur yaklaşık 3 dakika sürer. Kaydettiğiniz turu uygulamayı kullanan herkes kendiliğinden
+görür; açık tur yokken uygulama bugünkü gibi çalışır (kullanıcı maçları kendisi yazar ya da
+yapıştırır).
+
+1. **Yalnızca ilk seferde:** yukarıdaki adımlarla `nordic/config.json` dosyasındaki Finlandiya
+   satırını açın. Satır şöyle olur: `"fi": {"data": "on", "source": "manual"}`
+2. github.com'da bu depoda `nordic` → `manual` → `fi.txt` dosyasını açın, sağ üstteki kaleme
+   (**Edit this file**) tıklayın.
+3. Dosyanın sonuna turu yazın. Tarih ve saat **Finlandiya saatiyle**; maçlar kupondaki sırayla,
+   her satıra bir maç, takımların arasında boşluklu tire:
+
+   ```
+   round: 1
+   name: Lauantaivakio 1
+   closes: 2.1.2027 15:58
+   Arsenal - Brentford
+   Chelsea - Everton
+   (bütün maçlar, 10 ile 14 arası)
+   ```
+
+   `round` her turda yeni bir numaradır (1, 2, 3 ...); sonradan değiştirmeyin, uygulamalar turu
+   bu numarayla tanır. Kolon fiyatı 13 maçta 0,25, diğerlerinde 0,10 avro sayılır; farklıysa
+   `price: 0,20` gibi bir satır ekleyin. Listeyi sayfadan kopyalayıp yapıştırabilirsiniz: baştaki
+   sıra numaraları ve yalnızca sayı olan satırlar atlanır, her takım ayrı satırda da olabilir.
+   **Oynanma yüzdesi ve ciro yazmayın** (onlar operatörün verisidir).
+4. **Commit changes...** → **Commit directly to the main branch** → **Commit changes**.
+5. **Actions → bulten → Run workflow** → yeşil **Run workflow**. Bir iki dakika sonra o
+   çalıştırmaya tıklayın: sayfadaki **Norway and Finland** kutusunda ne okunduğu yazar (maç
+   sayısı, ilk ve son maç, kapanış). `WARNING` ile başlayan bir satır yanlış satırı söyler,
+   örneğin `fi.txt line 47`; o satırı düzeltip yeniden kaydedin. Yanlışı olan tur
+   yayınlanmaz, diğerleri etkilenmez. Uygulamada tur en geç bir saat içinde görünür.
+6. Maçlar bitince aynı turun altına doğru kolonu ekleyin: `row: 1X2 1X2 1X2 1X21` (sonucu belli
+   olmayan maç için `?`). Uygulamadaki oynanan kuponlar isabetleri bundan hesaplar.
+
+Kapanıştan 35 gün sonra o turun satırlarını silebilirsiniz. Tur yazmayı bırakırsanız
+Finlandiya'nın satırını yeniden `"off"` yapın. Veikkaus yazılı izin verirse turlar otomatik
+okunabilir: `SOURCES.md`, bölüm 7.
 
 ### Yerel çalıştırma ve test
 
@@ -440,12 +483,15 @@ The same repo also builds the files of the Norwegian and the Finnish app:
 with its own state (`data/nordic/`) and cache key, and cannot stop the Turkish
 publication. It gives up on a source that does not answer after half a minute.
 
-**Both countries start switched off**; `nordic/config.json` says how it is now. For a
-country that is off no request is sent, and its files only say `"data": "off"`. Finland is
-not switched on without a written permission. When Norway is on, its data is read from a
-public but undocumented address that the operator's own site uses. There is **no** agreement
-with the operator about it (`SOURCES.md`, section 6). If the operator objects, switch Norway
-off at once.
+**`nordic/config.json` says which country is on.** For a country that is off no request is
+sent, and its files only say `"data": "off"`.
+
+* **Norway** (on since 28 December 2026): the data is read from a public but undocumented
+  address that the operator's own site uses. There is **no** agreement with the operator
+  about it (`SOURCES.md`, section 6). If the operator objects, switch Norway off at once.
+* **Finland**: the operator's page is not read automatically without a written permission
+  (`SOURCES.md`, section 7). Until then you can type the rounds yourself; the steps are below,
+  "Adding a Finnish round by hand".
 
 **Switching a country off** (in the browser, no programming; the example is Norway):
 
@@ -464,9 +510,9 @@ off at once.
    `https://acanonur.github.io/totoplan-veri/no/v1/coupons.json`. It must say `off` next to
    the word `data`. The apps see that there is no data when they next read the file.
 
-To switch it on, write `"on"` in the same place. The line of Finland starts with
-`"fi"`; do not switch it on without a written permission. If the file gets broken (a quote or a comma is missing), **both countries count as
-off**; the log of the step **Build the Nordic files** says why, and the data comes back when
+To switch it on, write `"on"` in the same place. The line of Finland starts with `"fi"`; while
+it says `"source": "manual"`, only rounds typed by hand are published. If the file gets broken
+(a quote or a comma is missing), **both countries count as off**; the log of the step **Build the Nordic files** says why, and the data comes back when
 the file is repaired. Switching off stops new requests and the publication; old copies stay
 in `data/nordic/state.json` and in the history of the repo.
 
@@ -475,6 +521,46 @@ hour, every 15 minutes in the 3 hours before a coupon closes, every 5 minutes du
 matches. Without the update everything works as before, but Norway is refreshed only in the
 runs that the Turkish rules start: about every 2 hours on a quiet day, so live results come
 late. See `nordic/README.md` and `SOURCES.md`, sections 6 and 7.
+
+### Adding a Finnish round by hand
+
+One round takes about 3 minutes. Everybody who uses the app gets it without doing anything;
+while no round is open the app works as it does today (the user types or pastes the matches).
+
+1. **Only the first time:** switch on the line of Finland in `nordic/config.json` (steps above).
+   It then reads `"fi": {"data": "on", "source": "manual"}`
+2. On github.com open `nordic` → `manual` → `fi.txt` in this repo and click the pencil at the
+   top right (**Edit this file**).
+3. Write the round at the end of the file. Day and time in **Finnish time**; the matches in the
+   order of the coupon, one per line, with a space on both sides of the dash:
+
+   ```
+   round: 1
+   name: Lauantaivakio 1
+   closes: 2.1.2027 15:58
+   Arsenal - Brentford
+   Chelsea - Everton
+   (all matches, 10 to 14)
+   ```
+
+   `round` is a new number for every round (1, 2, 3 ...); do not change it later, the apps know
+   the round by it. A row counts as 0.25 euros with 13 matches and 0.10 otherwise; if it is
+   different, add a line such as `price: 0,20`. You can copy the list from the page: numbers in
+   front and lines with only figures are skipped, and each team may stand on its own line.
+   **Do not type play percentages or the turnover** (they are the operator's data).
+4. **Commit changes...** → **Commit directly to the main branch** → **Commit changes**.
+5. **Actions → bulten → Run workflow** → the green **Run workflow**. After a minute or two click
+   that run: the box **Norway and Finland** on its page says what was read (how many matches,
+   the first and the last one, the closing time). A line that starts with `WARNING` names the
+   wrong line, for example `fi.txt line 47`; correct it and save again. A round with a mistake is
+   not published; the others are not affected. The apps show the round within an hour.
+6. When the matches are over, add the correct row under the same round:
+   `row: 1X2 1X2 1X2 1X21` (`?` for a match that is not known yet). The played coupons in the
+   app count their hits from it.
+
+35 days after the close you can delete the lines of a round. If you stop typing rounds, set
+the line of Finland to `"off"` again. With a written permission of Veikkaus the rounds can be
+read automatically: `SOURCES.md`, section 7.
 
 ### Run and test locally
 

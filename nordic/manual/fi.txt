@@ -1,0 +1,38 @@
+# FİNLANDİYA TURLARI (Vakio): her tur için bu dosyanın sonuna bir blok yazın.
+# # ile başlayan satırlar okunmaz. Adım adım: deponun README.md dosyası, "Finlandiya'ya elle tur eklemek".
+#
+#  round   her tura yeni bir numara: 1, 2, 3 ... Sonradan değiştirmeyin; uygulamalar turu bununla tanır.
+#  name    turun Veikkaus'taki adı
+#  closes  kapanış, Finlandiya saatiyle: gün.ay.yıl saat:dakika
+#  price   bir kolonun fiyatı, avro. Yazmazsanız 13 maçta 0,25, diğerlerinde 0,10 sayılır.
+#  maçlar  kupondaki sırayla, her satıra bir maç: Ev sahibi - Deplasman (10 ile 14 maç arası)
+#  row     maçlar bitince doğru kolon: 1, X, 2 (sonucu belli olmayan maç için ?)
+#
+# Türkçe sözcükler de olur: tur, ad, kapanış, fiyat, sonuç. Oynanma yüzdesi ve ciro YAZMAYIN.
+#
+# FINNISH ROUNDS (Vakio): one block per round at the end of this file. Lines with # are not read.
+# "round" is a new number for every round (do not change it later), "closes" is Finnish time, "price"
+# is one row in euros, then one match per line in the order of the coupon, "row" is the correct row
+# once the matches are over (? = not known). Do NOT type play percentages or the turnover.
+#
+# Örnek / Example (uydurma maçlar / made-up matches):
+#
+#   round: 1
+#   name: Lauantaivakio 1
+#   closes: 2.1.2027 15:58
+#   price: 0,25
+#   Arsenal - Brentford
+#   Chelsea - Everton
+#   Fulham - Leeds
+#   Burnley - Watford
+#   Ipswich - Norwich
+#   Swansea - Cardiff
+#   Derby - Stoke
+#   Hull - Luton
+#   Millwall - Preston
+#   Reading - Wigan
+#   Bolton - Barnsley
+#   Exeter - Walsall
+#   Crewe - Gillingham
+#   row: 1X2 1X2 1X2 1X21
+

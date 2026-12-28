@@ -8,6 +8,7 @@ from . import model, schedule, state
 
 SCHEMA = 1
 NEXT_CHECK, NEXT_CHECK_SOON, NEXT_CHECK_OFF = 900, 300, 21600
+NEXT_CHECK_TYPED = 3600                 # no typed round is open; one may come at any time
 CLOSED_STAYS = timedelta(hours=3)       # a closed round stays in coupons.json
 KEEP = timedelta(days=35)               # ... and in results.json
 WINDOW_AFTER = timedelta(hours=3)

@@ -270,8 +270,8 @@ The live scores for `results.json` do not come from iddaa.
 
 ## 6. Norway (`run_nordic.py`, Tipping)
 
-Starts switched off; `nordic/config.json` says how it is now. The rest of this section is
-what happens when it is on.
+On since 28 December 2026, at the wish of the owner of this repo; `nordic/config.json` says how
+it is now. The rest of this section is what happens when it is on.
 
 Checked on 27 Dec 2026. `GET` only, no login, no cookie, no key.
 `User-Agent: coupon-data-job/1.0` (no name, no address), 10 s timeout, half a minute for
@@ -330,10 +330,11 @@ run on there is no request. The steps in the GitHub web page are in `README.md`
 ("Norway and Finland"). What was read before stays in `data/nordic/state.json` and in
 the history of this repo; if the operator wants it gone, both must be cleaned too.
 
-## 7. Finland (Vakio): off
+## 7. Finland (Vakio): the operator is not read
 
-`nordic/config.json` has `"data": "off"`: **no request is sent** to the operator and
-the app is told that there is no data.
+`nordic/config.json` has `"source": "manual"`: **no request is sent** to the operator. With
+`"data": "off"` the app is told that there is no data, with `"on"` it gets the rounds that
+somebody typed.
 
 Why: nothing read allows a server job that feeds a third-party app. The operator's
 customer terms ask for prior written consent to use the site's content (seen only as
@@ -346,7 +347,7 @@ of two addresses (open rounds, popularity per round) and is tested with invented
 data only; it has never been run against the operator. It gives no kick-off times, no
 league and no results.
 
-To switch it on:
+To read the operator automatically:
 
 1. Get a **written** permission from the operator to read these two interfaces from
    a server and to republish the values in the app (the paid tier included).
@@ -355,6 +356,11 @@ To switch it on:
 3. Check the first answers by hand: the field names, the closing times, and that the
    operator accepts the request headers (`X-ESA-API-Key: ROBOT`).
 
-Results would still be typed by hand (`nordic/manual/fi.json`). Without a
-permission, rounds can be typed there with `"data": "on", "source": "manual"`; check
-first that you may publish what you type.
+Results would still be typed by hand.
+
+**Rounds typed by hand** (`nordic/manual/fi.txt`, `"data": "on", "source": "manual"`): which
+matches a round has, when it closes and what a row costs. Leave out the play percentages, the
+turnover and the jackpot: those are the operator's own figures. Nothing read forbids typing a
+list of matches, and a fixture list as such has no database protection in the EU (C-46/02,
+*Fixtures Marketing v Veikkaus*); that is not a permission, so ask a lawyer before the app is
+advertised in Finland.
