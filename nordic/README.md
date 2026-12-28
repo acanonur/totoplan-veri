@@ -10,10 +10,14 @@ terms and limits: `../SOURCES.md`, sections 6 and 7.
 `nordic/config.json`, one entry per country:
 
 ```json
-{"no": {"data": "on",  "source": "norsk_tipping"},
+{"no": {"data": "off", "source": "norsk_tipping"},
  "fi": {"data": "off", "source": "manual"}}
 ```
 
+Both start switched off: then no request is sent and both files say `"data": "off"`.
+
+* To switch a country on, set its `data` to `"on"` and commit. Finland also needs a
+  written permission (below).
 * To switch a country off, set its `data` to `"off"` and commit. From the next run
   on there is no request for it, both files say `"data": "off"` and the open rounds
   are gone. The app asks again after 6 hours (`next_check_after_s`). The steps in the

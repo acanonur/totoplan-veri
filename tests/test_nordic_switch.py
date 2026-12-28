@@ -283,8 +283,11 @@ class ManualTest(unittest.TestCase):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         from nordic_data import config
         conf = config.load(os.path.join(root, "nordic", "config.json"))
-        self.assertEqual(conf["no"], {"data": "on", "source": "norsk_tipping"})
-        self.assertEqual(conf["fi"], {"data": "off", "source": "manual"})
+        # someone may switch Norway in the browser, so only what must hold in both cases
+        self.assertEqual(conf["no"]["source"], "norsk_tipping")
+        self.assertIn(conf["no"]["data"], ("on", "off"))
+        if conf["fi"] != {"data": "off", "source": "manual"}:
+            self.assertTrue(conf["fi"].get("permission"), "Finland needs a written permission")
 
 
 def draws(n=12, rid=8001, close=SALE_STOP):

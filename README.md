@@ -195,10 +195,12 @@ Aynı depo, Norveç ve Finlandiya uygulamaları için de dosya üretir:
 çalışır; hata verse de Türkiye yayınını durdurmaz. Kaynak yanıt vermezse yarım dakika
 sonra vazgeçer.
 
-**Norveç açık, Finlandiya kapalıdır.** Finlandiya için yazılı izin olana kadar hiç istek
-gönderilmez. Norveç verisi, operatörün kendi sitesinin de kullandığı, herkese açık ama
-belgelenmemiş bir adresten okunur. Bu konuda operatörle yapılmış bir anlaşma **yoktur**
-(`SOURCES.md`, bölüm 6). Operatör itiraz ederse Norveç'i hemen kapatın.
+**Başlangıçta iki ülke de kapalıdır**; güncel durum `nordic/config.json` dosyasında yazar.
+Kapalı bir ülke için hiç istek gönderilmez, dosyalarında yalnızca `"data": "off"` yazar.
+Finlandiya yazılı izin olmadan açılmaz. Norveç açılırsa veri, operatörün kendi sitesinin de
+kullandığı, herkese açık ama belgelenmemiş bir adresten okunur. Bu konuda operatörle
+yapılmış bir anlaşma **yoktur** (`SOURCES.md`, bölüm 6). Operatör itiraz ederse Norveç'i
+hemen kapatın.
 
 **Bir ülkeyi kapatmak** (tarayıcıdan, programlama gerekmez; örnek Norveç):
 
@@ -218,7 +220,7 @@ belgelenmemiş bir adresten okunur. Bu konuda operatörle yapılmış bir anlaş
    sözcüğünün karşısında `off` yazmalı. Uygulamalar, dosyayı bir sonraki okumalarında veri
    olmadığını görür.
 
-Yeniden açmak için aynı yerde `"on"` yazın. Finlandiya'nın satırı `"fi"` ile başlar;
+Açmak için aynı yerde `"on"` yazın. Finlandiya'nın satırı `"fi"` ile başlar;
 orayı yazılı izin olmadan açmayın.
 Dosya bozulursa (tırnak ya da virgül eksikse) **iki ülke de kapalı sayılır**; nedeni,
 çalıştırmanın **Build the Nordic files** adımının günlüğünde yazar. Dosya düzelince veri geri
@@ -438,10 +440,12 @@ The same repo also builds the files of the Norwegian and the Finnish app:
 with its own state (`data/nordic/`) and cache key, and cannot stop the Turkish
 publication. It gives up on a source that does not answer after half a minute.
 
-**Norway is on, Finland is off.** For Finland no request is sent until there is a written
-permission. The Norwegian data is read from a public but undocumented address that the
-operator's own site uses. There is **no** agreement with the operator about it
-(`SOURCES.md`, section 6). If the operator objects, switch Norway off at once.
+**Both countries start switched off**; `nordic/config.json` says how it is now. For a
+country that is off no request is sent, and its files only say `"data": "off"`. Finland is
+not switched on without a written permission. When Norway is on, its data is read from a
+public but undocumented address that the operator's own site uses. There is **no** agreement
+with the operator about it (`SOURCES.md`, section 6). If the operator objects, switch Norway
+off at once.
 
 **Switching a country off** (in the browser, no programming; the example is Norway):
 
@@ -460,7 +464,7 @@ operator's own site uses. There is **no** agreement with the operator about it
    `https://acanonur.github.io/totoplan-veri/no/v1/coupons.json`. It must say `off` next to
    the word `data`. The apps see that there is no data when they next read the file.
 
-To switch it on again, write `"on"` in the same place. The line of Finland starts with
+To switch it on, write `"on"` in the same place. The line of Finland starts with
 `"fi"`; do not switch it on without a written permission. If the file gets broken (a quote or a comma is missing), **both countries count as
 off**; the log of the step **Build the Nordic files** says why, and the data comes back when
 the file is repaired. Switching off stops new requests and the publication; old copies stay
