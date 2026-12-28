@@ -273,8 +273,8 @@
        "league": "SKO Premiership",
        "no": 12,
        "play_pct": [
-        50,
-        31,
+        49,
+        32,
         19
        ],
        "prob": null,
@@ -434,7 +434,7 @@
      "title": "Midtukekupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 412353,
+     "turnover": 427199,
      "week": 53
     },
     "69605": {
@@ -482,8 +482,8 @@
        "league": "ENG Premier League",
        "no": 2,
        "play_pct": [
-        55,
-        21,
+        56,
+        20,
         24
        ],
        "prob": null,
@@ -504,9 +504,9 @@
        "league": "ENG Premier League",
        "no": 3,
        "play_pct": [
-        54,
+        55,
         21,
-        25
+        24
        ],
        "prob": null,
        "prob_src": null
@@ -592,8 +592,8 @@
        "league": "ENG League 1",
        "no": 7,
        "play_pct": [
-        54,
-        21,
+        55,
+        20,
         25
        ],
        "prob": null,
@@ -863,7 +863,7 @@
      "title": "Lørdagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 280153,
+     "turnover": 282949,
      "week": 53
     },
     "69606": {
@@ -911,8 +911,8 @@
        "league": "ENG Premier League",
        "no": 2,
        "play_pct": [
-        51,
-        25,
+        50,
+        26,
         24
        ],
        "prob": null,
@@ -1109,9 +1109,9 @@
        "league": "FRA Ligue 1",
        "no": 11,
        "play_pct": [
-        31,
+        30,
         23,
-        46
+        47
        ],
        "prob": null,
        "prob_src": null
@@ -1131,8 +1131,8 @@
        "league": "FRA Ligue 1",
        "no": 12,
        "play_pct": [
-        35,
-        26,
+        34,
+        27,
         39
        ],
        "prob": null,
@@ -1292,13 +1292,13 @@
      "title": "Søndagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 114785,
+     "turnover": 116696,
      "week": 53
     }
    },
-   "tried_at": "2026-12-28T19:16:17Z",
+   "tried_at": "2026-12-28T20:16:15Z",
    "typed": [],
-   "written_at": "2026-12-28T19:16:17Z"
+   "written_at": "2026-12-28T20:16:15Z"
   }
  },
  "version": 1
