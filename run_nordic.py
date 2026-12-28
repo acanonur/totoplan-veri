@@ -98,9 +98,13 @@ def show(lines):
     round sees there what was understood, without a look into the log."""
     path = os.environ.get("GITHUB_STEP_SUMMARY")
     lines = [plain(line) for line in lines if ": typed" in line or "WARNING" in line]
-    if path and lines:
+    if not path or not lines:
+        return
+    try:
         with open(path, "a", encoding="utf-8") as f:
             f.write("### Norway and Finland\n\n~~~\n%s\n~~~\n" % "\n".join(lines[:MAX_LINES]))
+    except OSError as exc:          # the files are written; the job must still hear about them
+        say(["the page of the run could not be written: %s" % exc])
 
 
 def parse_args(argv):

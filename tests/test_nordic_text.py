@@ -290,6 +290,18 @@ class JobTest(unittest.TestCase):
             self.job.run(FRIDAY, countries="fi")
         self.assertFalse(os.path.exists(page))      # nothing to say
 
+    def test_a_page_that_cannot_be_written_stops_nothing(self):
+        """The files are written by then, and the job must hear that there is something new."""
+        output = os.path.join(self.job.root, "output")
+        for i, page in enumerate((os.path.join(self.job.root, "gone", "summary.md"),
+                                  self.job.root, "/dev/full")):
+            with mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": page,
+                                              "GITHUB_OUTPUT": output}):
+                self.assertEqual(self.run_fi(block(1, name="Vakio %d" % i)), 0, self.job.log)
+            self.assertEqual(self.job.round(1, country="fi")["title"], "Vakio %d" % i)
+        with open(output, encoding="utf-8") as f:
+            self.assertEqual(f.read(), "changed=true\n" * 3)
+
     def test_off_reads_no_typed_file(self):
         self.job.configure({"fi": {"data": "off", "source": "manual"}})
         self.assertEqual(self.run_fi("hello"), 0)
