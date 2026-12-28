@@ -12,11 +12,13 @@ from zoneinfo import ZoneInfo
 
 from totoplan_data.timeutil import parse_z
 
-from .. import model
+from .. import build, model, state
 from . import manual_text
 
 ROUND_EXTRA = ("results",)
 MATCH_COMPUTED = ("no",)
+DAYS = ("Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar")
+MAX_GONE = 20               # rounds that were taken out; the state must stay small
 
 
 def _need(condition, what):
@@ -99,7 +101,6 @@ def _result(r, matches):
 
 def _round(country, r):
     _need(isinstance(r, dict), "not an object")
-    _need(r.get("mistake") is None, r.get("mistake"))       # found while the text was read
     unknown = set(r) - set(model.ROUND_KEYS) - set(ROUND_EXTRA)
     _need(not unknown, "unknown field %s" % ", ".join(sorted(unknown)))
     _need(r.get("game") in model.GAMES[country], "unknown game %r" % r.get("game"))
@@ -134,27 +135,18 @@ def _round(country, r):
             "cancelled": r.get("cancelled", False), "matches": matches, "results": results}
 
 
-def _file(path, read, without):
-    """What read makes of the text of the file; without: when there is no file."""
+def _read(path):
+    """The rounds of the JSON file as they are typed; [] when there is no file."""
     if not os.path.exists(path):
-        return without
+        return []
     try:
         with open(path, encoding="utf-8-sig") as f:
-            return read(f.read())
+            doc = json.load(f)
     except (OSError, ValueError, RecursionError) as exc:
         raise ValueError("%s is not readable: %s" % (path, exc)) from exc
-
-
-def _read(folder, country, now):
-    """The rounds as they are typed, of both files; [] when there is none."""
-    path = os.path.join(folder, country + ".json")
-    doc = _file(path, json.loads, {"rounds": []})
     rounds = doc.get("rounds") if isinstance(doc, dict) else None
     if not isinstance(rounds, list):
         raise ValueError("%s has no list \"rounds\"" % path)
-    if country == manual_text.COUNTRY:
-        rounds = rounds + _file(os.path.join(folder, country + ".txt"),
-                                lambda text: manual_text.parse(text, now), [])
     return rounds
 
 
@@ -183,19 +175,95 @@ def _tell(country, r, report):
         ", %d results" % known if known else ""))
 
 
-def load(folder, country, last, now, report):
-    """(rounds in the common shape, were the files readable?)
+def _tell_all(country, r, now, report):
+    """The same in Turkish too, and with each match while a slip in it can be repaired."""
+    at, signs = parse_z(r["closes_at"]), {m["no"]: m["result"] for m in r["results"] or []}
+    report.info("%s: typed: %d numaralı tur, %s: %d maç, kapanış %s %s (Finlandiya saati), bir "
+                "kolon %d,%02d avro%s" % (
+                    country, r["round_id"], r["title"], len(r["matches"]),
+                    DAYS[at.astimezone(ZoneInfo(model.ZONES[country])).weekday()],
+                    manual_text.local(r["closes_at"]), *divmod(r["row_price"], 100),
+                    ", doğru kolon " + "".join(signs.get(m["no"]) or "?" for m in r["matches"])
+                    if signs else ""))
+    _tell(country, r, report)
+    for m in r["matches"] if at > now else ():
+        report.info("%s: typed: %d. %s - %s" % (country, m["no"], m["home"], m["away"]))
 
-    `last` is what this gave in the last run. A slip in a file must not take away what
-    is published: a round with a mistake stays as it was then, and so do all of them when
-    a file is not readable.
+
+def _join(country, good, before, gone, blocks, now, report):
+    """Puts the rounds of the text file beside those of the JSON file (good).
+
+    Gives the rounds that were typed and are in no file any more. Their numbers stay in use as
+    long as an app may follow them.
     """
-    before, _ = _good(country, last if isinstance(last, list) else [])
+    def both(say, english, turkish, *values):
+        say("%s: %s" % (country, turkish % values))
+        say("%s: %s" % (country, english % values))
+
+    def since(r):
+        return now - parse_z(r["closes_at"])
+
+    mistakes = [r for r in blocks if "mistake" in r]
+    typed = [r for r in blocks if "mistake" not in r]
+    old = [str(r["round_id"]) for r in typed if since(r) >= manual_text.OLD]
+    for r in sorted(typed, key=since):          # the newest first, on the page too
+        if since(r) < manual_text.OLD:
+            good[r["round_id"]] = r = _round(country, r)
+            _tell_all(country, r, now, report)
+    for r in reversed(mistakes):
+        rid, (english, turkish) = r["round_id"], r["mistake"]
+        stays = rid in before and rid not in good
+        if stays:
+            good[rid] = before[rid]
+        report.warn("%s: %s %s: %s" % (country, "%d numaralı tur" % rid if rid else "bir tur",
+                                       "önceki gibi kaldı" if stays else "yayınlanmadı", turkish))
+        report.warn("%s: %s %s: %s" % (country, "typed round %d" % rid if rid else "a typed round",
+                                       "stays as it was before" if stays else "is left out",
+                                       english))
+    gone = {rid: r for rid, r in {**gone, **before}.items()
+            if rid not in good and since(r) < manual_text.OLD}
+    for rid, r in list(gone.items()):
+        if mistakes and rid in before:          # perhaps only its first line is damaged
+            good[rid] = gone.pop(rid)
+            both(report.info, "typed: round %d is not in the file any more, but it stays until "
+                 "the mistakes are repaired", "typed: %d numaralı tur artık dosyada yok, ama "
+                 "yanlışlar düzeltilene kadar yayında kalıyor", rid)
+        elif since(r) < build.KEEP:
+            both(report.warn, "typed round %d is not in the file any more, so it is not published; "
+                 "if that is a slip, put it back", "%d numaralı tur artık dosyada yok, bu yüzden "
+                 "yayınlanmıyor; yanlışlıkla silindiyse geri yazın", rid)
+    if old:
+        both(report.info, "typed: closed long ago, not published any more, may be deleted: %s",
+             "typed: çoktan kapandı, artık yayınlanmıyor, silebilirsiniz: %s", ", ".join(old))
+    elif not (good or mistakes):
+        both(report.info, "typed: the file has no round (lines with # in front are not read)",
+             "typed: dosyada tur yok (# ile başlayan satırlar okunmaz)")
+    return gone
+
+
+def load(folder, country, work, now, report):
+    """Reads the typed rounds into work["typed"], in the common shape. False: a file was not
+    readable.
+
+    A slip in a file must not take away what is published: a round with a mistake stays as it
+    was in the last run, and so do all of them when a file is not readable.
+    """
+    before, gone = (_good(country, last if isinstance(last, list) else [])[0]
+                    for last in (work.get("typed"), work.get("gone")))
+    work["typed"], blocks = list(before.values()), []
     try:
-        rounds = _read(folder, country, now)
+        rounds = _read(os.path.join(folder, country + ".json"))
+        if country == manual_text.COUNTRY:
+            blocks = manual_text.parse(
+                manual_text.read(os.path.join(folder, country + ".txt")), now, {**gone, **before},
+                [r["round_id"] for r in rounds
+                 if isinstance(r, dict) and model.is_int(r.get("round_id"))])
     except ValueError as exc:
-        report.warn("%s: %s; the rounds of the last good file count" % (country, exc))
-        return list(before.values()), False
+        english, *turkish = exc.args if isinstance(exc, manual_text.Mistake) else [exc]
+        for text in turkish:
+            report.warn("%s: %s; turlar önceki gibi kaldı" % (country, text))
+        report.warn("%s: %s; the rounds of the last good file count" % (country, english))
+        return False
     good, bad = _good(country, rounds)
     for r in good.values():
         _tell(country, r, report)
@@ -206,4 +274,8 @@ def load(folder, country, last, now, report):
             good[rid] = before[rid]
         report.warn("%s: typed round %d %s: %s" % (
             country, place, "stays as it was before" if stays else "is left out", mistake))
-    return list(good.values()), True
+    if country == manual_text.COUNTRY:
+        gone = _join(country, good, before, gone, blocks, now, report)
+        work["gone"] = state.nearest(gone.values(), now, MAX_GONE)
+    work["typed"] = list(good.values())
+    return True

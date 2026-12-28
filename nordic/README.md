@@ -42,28 +42,38 @@ steps in the GitHub web page.
 
 | Line | Needed | Meaning |
 |---|---|---|
-| `round:` | yes, first | a number that was never used before, at most 9 digits |
+| `round:` | yes, first | a new number for every round, at most 9 digits |
 | `name:` | yes | the name of the round |
-| `closes:` | yes | day.month.year hour:minute in Finnish time |
+| `closes:` | yes | day.month.year hour:minute in Finnish time, at most 3 weeks ahead; no day of the week |
+| `matches:` | yes | how many matches there are, 10 to 14; this decides the game |
+| `Home - Away` | yes | one line per match in the order of the coupon |
 | `price:` | no | one row in euros, `0,10`; else the price of the game |
-| `Home - Away` | yes | 10 to 14 lines in the order of the coupon; their number decides the game |
-| `row:` | no | the correct row: `1`, `X`, `2`, and `?` for a match not known yet; only after the close |
+| `row:` | no | the correct row: `1`, `X`, `2`, and `?` for a match not known yet |
 
-The words also work in Turkish: `tur`, `ad`, `kapanış`, `fiyat`, `sonuç`. A line that starts
-with `#` is not read. Numbers in front of the matches must count up from 1. Lines without a
-letter are skipped, and each team may stand on its own line, so a list copied from a page
-works in most cases; shares, times and odds beside the teams are a mistake. What was read, and
-every mistake with its line, is in the log and on the page of the run.
+The words also work in Turkish: `tur`, `ad`, `kapanış`, `maç`, `fiyat`, `sonuç`. A line that
+starts with `#` is not read, and lines with only figures are skipped. Numbers in front of the
+matches must count up from 1; with them each team may also stand on its own line, as on a copied
+page. Anything else beside the teams (a league, a channel, a time, shares, odds) is a mistake.
+What was read, and every mistake with its line in Turkish and in English, is in the log and on
+the page of the run.
 
-A round with a mistake stays as it was in the last run; a new one is left out. A line before
-the first `round:` belongs to nothing: then all typed rounds stay as they were and the step
-ends with exit code 2.
+* A new round with a mistake is left out. One that was published stays as it was in the last run.
+* A round that was taken out of the file (or of `fi.json`) is not published any more; until 35
+  days after its close a warning says so. While `fi.txt` has a mistake such a round stays: perhaps
+  only its first line is damaged.
+* The apps know a round by its number alone. So a number stays in use until 40 days after the
+  close, also when the round was taken out: other matches under it are refused, and so are the
+  same matches under a new number.
+* A new or changed closing time that is over needs a `row:`, and a `row:` is accepted from 100
+  minutes after the close.
+* A line before the first `round:`, a file that is not plain text (UTF-8), one of more than 1 MB
+  or 100 rounds: then all typed rounds stay as they were and the step ends with exit code 2.
 
 ## A round by hand as JSON
 
-The longer form, for both countries and with every field. Put it in `nordic/manual/no.json` or `fi.json` (see `manual/example.json`):
-`{"rounds": [ ... ]}`. A round has the fields of `coupons.json` without the computed
-ones (`status`, `is_default`):
+The longer form, for both countries and with every field. Put it in `nordic/manual/no.json` or
+`fi.json` (see `manual/example.json`): `{"rounds": [ ... ]}`. A round has the fields of
+`coupons.json` without the computed ones (`status`, `is_default`):
 
 | Field | Needed | Meaning |
 |---|---|---|

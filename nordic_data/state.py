@@ -1,13 +1,14 @@
 """data/nordic/state.json: what was read from the sources.
 
 {"version": 1, "countries": {"no": {"rounds": {id: round}, "tried_at", "ok", "typed",
-"written_at"}}}
+"gone", "written_at"}}}
 
 A stored round is a round of the model plus "source", "results", "done",
 "prizes", "listed" (in the last open list), "tried_at" (results asked) and
 "told_at" (a source spoke of every match in play). "typed" are the typed rounds
-of the last run, "written_at" is the time of the last published files: newer
-files mean that this state is an old copy.
+of the last run, "gone" those that were taken out of the Finnish files lately:
+their numbers are not free yet. "written_at" is the time of the last published
+files: newer files mean that this state is an old copy.
 """
 
 import json

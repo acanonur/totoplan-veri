@@ -381,18 +381,17 @@ def run_country(country, entry, st, client, now, out_dir, manual_dir, force, rep
     old = {name: _old(paths[name], name, country) for name in NAMES}
     (work, lost), code, rounds = _entry(st, country, report), 0, []
     if on:
-        typed, readable = manual.load(manual_dir, country, work.get("typed"), now, report)
-        if not readable:
+        known = isinstance(work.get("typed"), list)
+        if not manual.load(manual_dir, country, work, now, report):
             code = 2
-            if source not in UPDATE and not isinstance(work.get("typed"), list):
+            if source not in UPDATE and not known:
                 return code, False      # nobody knows what was typed: the old files stay
-        work["typed"] = typed
         if source in UPDATE:
             _recover(work, lost, source, old, report)
             work = _update(source, work, client, now, force, report)
         state.prune(work, now, build.KEEP, 2 * build.MAX_ROUNDS)
         loaded = [r for r in work["rounds"].values() if r.get("source") == source]
-        for r in build.merge(loaded, typed):
+        for r in build.merge(loaded, work["typed"]):
             if _sound(country, r):
                 rounds.append(r)
             else:                       # one bad round must not hold back the others
