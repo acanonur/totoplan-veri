@@ -338,14 +338,19 @@ somebody typed.
 
 Why: nothing read allows a server job that feeds a third-party app. The operator's
 customer terms ask for prior written consent to use the site's content (seen only as
-a search extract; read the page), its published code licence is for personal use,
-app stores ask for specific permission, and `veikkaus.fi/robots.txt` refuses some
-automated agents altogether.
+a search extract; read the page). It describes its public interface on GitHub
+(`veikkaus/sport-games-robot`), but the licence there (`Lisenssisopimus.md`, read on 28
+December 2026) is for a customer's own games only and forbids commercial use and services
+for third parties. App stores ask for specific permission, and `veikkaus.fi/robots.txt`
+refuses some automated agents altogether. The owner decided on 28 December 2026 to ask the
+operator by mail and to wait for a written yes. A yes "under the licence of the GitHub
+project" is not one.
 
 The parser (`nordic_data/sources/veikkaus.py`) is written from the documented shape
 of two addresses (open rounds, popularity per round) and is tested with invented
 data only; it has never been run against the operator. It gives no kick-off times, no
-league and no results.
+league and no results. The documents show no address for results; the kick-off time and the
+league stand only in the answer about one single event (`UKK.md`, `/api/v1/sports/events/<id>`).
 
 To read the operator automatically:
 
