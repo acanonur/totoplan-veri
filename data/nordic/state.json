@@ -432,6 +432,8 @@
      "row_price": 1,
      "source": "norsk_tipping",
      "title": "Midtukekupongen",
+     "told_at": null,
+     "tried_at": null,
      "turnover": 412353,
      "week": 53
     },
@@ -859,6 +861,8 @@
      "row_price": 1,
      "source": "norsk_tipping",
      "title": "Lørdagskupongen",
+     "told_at": null,
+     "tried_at": null,
      "turnover": 280153,
      "week": 53
     },
@@ -1286,6 +1290,8 @@
      "row_price": 1,
      "source": "norsk_tipping",
      "title": "Søndagskupongen",
+     "told_at": null,
+     "tried_at": null,
      "turnover": 114785,
      "week": 53
     }
