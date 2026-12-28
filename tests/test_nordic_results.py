@@ -42,6 +42,28 @@ class ResultsTest(unittest.TestCase):
         self.assertEqual(self.score(), ("LIVE", 1, 0, None))
         self.assertIn("En ukjent tekst", self.job.log)      # the unknown status is written down
 
+    def test_the_raw_values_of_a_match_in_play_are_logged(self):
+        g = game()
+        for no in (1, 2, 3):
+            set_score(g, no, no, 0)
+        g["matches"][0]["status"]["minute"] = 37            # a field nobody knows of yet
+        g["matches"][1]["results"]["current"]["note"] = "x" * 1000
+        self.tick(T1, info=g)
+        lines = [x for x in self.job.log.splitlines() if ": status {" in x or ": results {" in x]
+        self.assertEqual([x.split(": ")[1] for x in lines],
+                         ["coupon 70001 match 1"] * 2 + ["coupon 70001 match 2"] * 2)
+        self.assertIn('"minute":37', lines[0])
+        self.assertIn('"current":{"outcome":"HOME","score":{"home":1,"away":0},'
+                      '"gameEngineConfirmation":false},"fullTime":null}', lines[1])
+        self.assertNotIn("halfTime", lines[1])
+        self.assertLess(max(map(len, lines)), 300)          # so the log does not cut them
+
+    def test_no_raw_values_of_the_states_that_are_known(self):
+        g = set_score(game(), 1, 2, 0, confirmed=True)
+        self.tick(T1, info=g)
+        self.assertNotIn(": status {", self.job.log)
+        self.assertNotIn(": results {", self.job.log)
+
     def test_a_score_before_the_kickoff_is_not_a_running_one(self):
         g = set_score(set_score(game(), 1, 0, 0), 11, 0, 0)     # match 11 starts later
         g["matches"][10]["status"]["gameEngineId"] = 0

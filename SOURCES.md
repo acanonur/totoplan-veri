@@ -287,11 +287,12 @@ offered API and can change without notice.
 Fields read from `game`: `gameEngineBetObjectId` (round id),
 `gameEngineFullTimeGameId` (8 Saturday, 9 Sunday, 10 midweek), `status` (`OPENED`,
 `DONE`), `sales.fullTime.saleStopDate` and `saleAmount`,
-`tips.fullTime.peoples`/`expert` (per cent, in coupon order), `prizes.fullTime`
-(only when `DONE`), and per match `gameEngineSortingNumber`,
-`teams.*.webName`, `arrangement.name`, `date`, `withdraws.fullTime` (sign drawn by
-lot), `status.gameEngineId`, `results.current`/`fullTime`. The half-time game is
-never read into the files.
+`tips.fullTime.peoples`/`expert` (per cent, in the order of `matches` in the answer),
+`prizes.fullTime` (only when `DONE`), and per match `gameEngineSortingNumber`,
+`teams.*.webName`, `arrangement.name`, `date`, `withdraws.fullTime` (cancelled, stopped
+or moved: `postponed` until the operator confirms the sign drawn by lot),
+`status.gameEngineId`, `results.current`/`fullTime`. The half-time game is never read
+into the files.
 
 **Never observed** (read from the operator's page code or unknown), so check it on a
 match day:
@@ -299,7 +300,8 @@ match day:
 * which of the two addresses carries a coupon between sale stop and `DONE` (the
   code works with either, both or none);
 * the status ids of a match in play, at half time or postponed (seen: 0 not started,
-  100 ended; any other is written in the log and the last known value stays);
+  100 ended; any other is written in the log, with the raw values of the first two such
+  matches, and the last known value stays);
 * a running score, and how long it takes to appear;
 * a match drawn by lot (`withdraws` was false in every sample);
 * coupon status values other than `OPENED` and `DONE`.
@@ -309,13 +311,10 @@ match day:
 copyright in site data, databases, automated reading or reuse by others, and they
 bind customers. The privacy and cookie pages say nothing either. The only rights
 line found is "(c) 2026 Norsk Tipping AS". No developer terms or API portal were
-found. **Database right** (åndsverkloven section 24): a database that took a
-substantial investment is protected also against repeated and systematic extraction
-of small parts. Copying every coupon, the percentages and the results into our own
-file is repeated, systematic extraction. Fixtures and scores alone are weak subject
-matter, but the public's and the experts' percentages are the operator's own
-content. Verdict: not mentioned in the terms, **not cleared by law**; the risk is
-the owner's. No bookmaker name appears in the files.
+found, and there is no agreement with the operator. The public's and the experts'
+percentages are the operator's own content, and Norwegian law protects databases
+(åndsverkloven section 24): ask the operator for permission, and if it objects, switch
+Norway off (below). No bookmaker name appears in the files.
 
 **Rate.** `live-info` once an hour (about 24 a day), every 15 minutes in the 3 hours
 before a sale stop, and on each tick while a match is played; the results address

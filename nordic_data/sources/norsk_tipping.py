@@ -11,6 +11,7 @@ results.fullTime has gameEngineConfirmation true; the operator's own page goes
 by the same flag, also for a match that was withdrawn and drawn by lot.
 """
 
+import json
 from datetime import timedelta
 from urllib.parse import quote
 
@@ -28,6 +29,7 @@ TITLES = {"midweek": "Midtukekupongen", "saturday": "Lørdagskupongen",
           "sunday": "Søndagskupongen", None: "Tipping"}
 SIGNS = {"HOME": "1", "DRAW": "X", "AWAY": "2"}
 NOT_STARTED, ENDED = 0, 100         # the only status ids seen so far
+SAMPLES = 2                         # matches of an answer whose raw values are logged
 MATCHES = model.GAMES["no"]["tipping"][0]
 UNUSABLE = (ValueError, TypeError, AttributeError, KeyError, OverflowError)
 
@@ -109,6 +111,22 @@ def _status_name(status):
     return " / ".join(str(w)[:60] for w in words if w is not None) or "none"
 
 
+def _sample(match, report, where):
+    """Two log lines with what the source says of a match in a state never seen before.
+
+    Play has not been observed yet, so the log has to show the values the reader is
+    built on.
+    """
+    results = _dict(match.get("results"))
+    for name, value in (("status", match.get("status")),
+                        ("results", {k: results.get(k) for k in ("current", "fullTime")})):
+        try:
+            text = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+        except (ValueError, RecursionError):
+            continue
+        report.info("%s: %s %s" % (where, name, text[:240]))
+
+
 def _score(entry):
     score = _dict(entry.get("score"))
     goals = score.get("home"), score.get("away")
@@ -183,10 +201,14 @@ def parse_results(game, now, report):
     status = game.get("status")
     if status not in ("OPENED", "DONE"):
         report.info("coupon %d: unknown coupon status %r" % (rid, str(status)[:40]))
-    matches = {}
+    matches, samples = {}, 0
     for no, _, m in _in_order(game):
         where = "coupon %d match %d" % (rid, no)
         try:
+            if (samples < SAMPLES
+                    and _dict(m.get("status")).get("gameEngineId") not in (NOT_STARTED, ENDED)):
+                samples += 1
+                _sample(m, report, where)
             seen = observe_match(m, now, report, where)
         except UNUSABLE as exc:         # the other matches still count
             report.warn("%s is not usable: %s" % (where, exc))

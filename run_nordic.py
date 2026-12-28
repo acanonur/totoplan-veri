@@ -3,8 +3,9 @@
 
 Builds <out>/{no,fi}/v1/{coupons,results}.json (see nordic/README.md). Works
 with `python3 -I`. Exit codes: 0 ok (changed or not, also when a source
-failed), 2 a file could not be built validly (the old one stays) or the config
-could not be read (both countries are off then).
+failed), 2 a file could not be built validly (the old one stays), the config
+could not be read (both countries are off then) or a file with typed rounds could
+not be read (everything else is still written).
 
 It runs in the job that publishes the Turkish files. So a source that hangs may
 not hold it up for long, nothing it prints may look like a command to the job, and

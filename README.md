@@ -196,10 +196,9 @@ Aynı depo, Norveç ve Finlandiya uygulamaları için de dosya üretir:
 sonra vazgeçer.
 
 **Norveç açık, Finlandiya kapalıdır.** Finlandiya için yazılı izin olana kadar hiç istek
-gönderilmez. Norveç verisi, operatörün kendi sitesinin kullandığı ve belgelenmemiş bir
-adresten okunur. Bunun için alınmış bir izin **yoktur**, kullanım hukuken netleşmiş
-değildir ve risk size aittir (`SOURCES.md`, bölüm 6). Operatör itiraz ederse ya da emin
-değilseniz Norveç'i kapatın.
+gönderilmez. Norveç verisi, operatörün kendi sitesinin de kullandığı, herkese açık ama
+belgelenmemiş bir adresten okunur. Bu konuda operatörle yapılmış bir anlaşma **yoktur**
+(`SOURCES.md`, bölüm 6). Operatör itiraz ederse Norveç'i hemen kapatın.
 
 **Bir ülkeyi kapatmak** (tarayıcıdan, programlama gerekmez; örnek Norveç):
 
@@ -440,10 +439,9 @@ with its own state (`data/nordic/`) and cache key, and cannot stop the Turkish
 publication. It gives up on a source that does not answer after half a minute.
 
 **Norway is on, Finland is off.** For Finland no request is sent until there is a written
-permission. The Norwegian data is read from an undocumented address that the operator's
-own site uses. There is **no** permission for that, the use is not cleared by law, and the
-risk is yours (`SOURCES.md`, section 6). If the operator objects, or if you are not sure,
-switch Norway off.
+permission. The Norwegian data is read from a public but undocumented address that the
+operator's own site uses. There is **no** agreement with the operator about it
+(`SOURCES.md`, section 6). If the operator objects, switch Norway off at once.
 
 **Switching a country off** (in the browser, no programming; the example is Norway):
 
