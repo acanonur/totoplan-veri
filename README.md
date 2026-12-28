@@ -238,41 +238,60 @@ Ayrıntılar: `nordic/README.md` ve `SOURCES.md` bölüm 6-7.
 
 ### Finlandiya'ya elle tur eklemek
 
-Bir tur yaklaşık 3 dakika sürer. Kaydettiğiniz turu uygulamayı kullanan herkes kendiliğinden
-görür; açık tur yokken uygulama bugünkü gibi çalışır (kullanıcı maçları kendisi yazar ya da
+Bir turu eklemek birkaç dakika sürer. Eklediğiniz tur, uygulamayı kullanan herkeste kendiliğinden
+görünür; açık tur yokken uygulama bugünkü gibi çalışır (kullanıcı maçları kendisi yazar ya da
 yapıştırır).
 
 1. **Yalnızca ilk seferde:** yukarıdaki adımlarla `nordic/config.json` dosyasındaki Finlandiya
    satırını açın. Satır şöyle olur: `"fi": {"data": "on", "source": "manual"}`
 2. github.com'da bu depoda `nordic` → `manual` → `fi.txt` dosyasını açın, sağ üstteki kaleme
    (**Edit this file**) tıklayın.
-3. Dosyanın sonuna turu yazın. Tarih ve saat **Finlandiya saatiyle**; maçlar kupondaki sırayla,
-   her satıra bir maç, takımların arasında boşluklu tire:
+3. Turu **dosyanın en altına** yazın. Eski turlara dokunmayın, sonuçları için gerekiyorlar.
+   Maçları kupondaki sırayla yazın: her satıra bir maç, iki takımın arasına da iki yanı boşluklu
+   bir tire:
 
    ```
    round: 1
    name: Lauantaivakio 1
    closes: 2.1.2027 15:58
+   matches: 13
    Arsenal - Brentford
    Chelsea - Everton
-   (bütün maçlar, 10 ile 14 arası)
+   (13 maçın hepsi)
    ```
 
-   `round` her turda yeni bir numaradır (1, 2, 3 ...); sonradan değiştirmeyin, uygulamalar turu
-   bu numarayla tanır. Kolon fiyatı 13 maçta 0,25, diğerlerinde 0,10 avro sayılır; farklıysa
-   `price: 0,20` gibi bir satır ekleyin. Listeyi sayfadan kopyalayıp yapıştırabilirsiniz: baştaki
-   sıra numaraları ve yalnızca sayı olan satırlar atlanır, her takım ayrı satırda da olabilir.
-   **Oynanma yüzdesi ve ciro yazmayın** (onlar operatörün verisidir).
+   * `round` her turda yeni bir numaradır (1, 2, 3 ...). Sonradan değiştirmeyin, başka bir tura
+     da vermeyin: uygulamalar turu bu numarayla tanır.
+   * `closes` kapanıştır, **Finlandiya saatiyle**: gün.ay.yıl saat:dakika. Finlandiya kışın
+     Türkiye'den bir saat geridedir, yazın saatler aynıdır.
+   * `matches` kupondaki maç sayısıdır (10 ile 14 arası). Unutulan ya da fazla olan bir satır
+     bununla anlaşılır.
+   * Bir kolon 13 maçta 0,25, diğerlerinde 0,10 avro sayılır. Farklıysa `price: 0,20` gibi bir
+     satır ekleyin.
+   * Maç listesini sayfadan kopyalayıp yapıştırabilirsiniz. Baştaki sıra numaraları ve yalnızca
+     sayı olan satırlar atlanır; lig, saat, kanal gibi başka yazıları silin. Her takım ayrı
+     satırdaysa maçların sıra numaraları da olmalı.
+   * **Oynanma yüzdesi ve ciro yazmayın** (onlar operatörün verisidir).
 4. **Commit changes...** → **Commit directly to the main branch** → **Commit changes**.
-5. **Actions → bulten → Run workflow** → yeşil **Run workflow**. Bir iki dakika sonra o
-   çalıştırmaya tıklayın: sayfadaki **Norway and Finland** kutusunda ne okunduğu yazar (maç
-   sayısı, ilk ve son maç, kapanış). `WARNING` ile başlayan bir satır yanlış satırı söyler,
-   örneğin `fi.txt line 47`; o satırı düzeltip yeniden kaydedin. Yanlışı olan tur
-   yayınlanmaz, diğerleri etkilenmez. Uygulamada tur en geç bir saat içinde görünür.
-6. Maçlar bitince aynı turun altına doğru kolonu ekleyin: `row: 1X2 1X2 1X2 1X21` (sonucu belli
-   olmayan maç için `?`). Uygulamadaki oynanan kuponlar isabetleri bundan hesaplar.
+5. **Actions → bulten → Run workflow** → yeşil **Run workflow**. Bir iki dakika sonra listenin en
+   üstündeki çalıştırmaya tıklayın. Sayfanın altındaki **Norway and Finland** kutusunda ne
+   okunduğu yazar: maç sayısı, kapanış günü ve saati, bütün maçlar. Hepsini kuponla
+   karşılaştırın. Kutu hiç yoksa Finlandiya kapalıdır (1. adım).
+6. Kutuda `WARNING: fi:` ile başlayan bir satır varsa bir yanlış var demektir. Neyin yanlış olduğu
+   ve yeri orada yazar, örneğin `fi.txt satır 47` (satır numaraları dosyanın solunda görünür). O
+   satırı düzeltip 4. ve 5. adımları tekrarlayın. Yanlışı olan yeni tur yayınlanmaz; daha önce
+   yayınlanmış turlar olduğu gibi kalır.
+7. Tur uygulamada yaklaşık bir saat içinde görünür. Finlandiya'yı yeni açtıysanız ilk turun
+   görünmesi 6 saati bulabilir.
+8. Maçlar bitince aynı turun altına doğru kolonu ekleyin: `row: 1X2 1X2 1X2 1X21` (sonucu belli
+   olmayan maç için `?`), sonra 4. ve 5. adımları tekrarlayın. Uygulamadaki oynanan kuponlar
+   isabetleri bundan hesaplar. Bu satır, kapanıştan en erken 100 dakika sonra kabul edilir.
 
-Kapanıştan 35 gün sonra o turun satırlarını silebilirsiniz. Tur yazmayı bırakırsanız
+Yayınlanmış bir turda kapanışı ya da bir takımın adını sonradan düzeltebilirsiniz; numara aynı
+kalsın. Maçların çoğu yanlışsa tura yeni bir numara verin.
+
+Bir turun satırlarını kapanışından 35 gün sonra silin. Daha önce silerseniz tur yayından kalkar,
+oynanan kuponların sonucu gelmez ve kutuda bir uyarı görürsünüz. Tur yazmayı bırakırsanız
 Finlandiya'nın satırını yeniden `"off"` yapın. Veikkaus yazılı izin verirse turlar otomatik
 okunabilir: `SOURCES.md`, bölüm 7.
 
@@ -512,9 +531,10 @@ sent, and its files only say `"data": "off"`.
 
 To switch it on, write `"on"` in the same place. The line of Finland starts with `"fi"`; while
 it says `"source": "manual"`, only rounds typed by hand are published. If the file gets broken
-(a quote or a comma is missing), **both countries count as off**; the log of the step **Build the Nordic files** says why, and the data comes back when
-the file is repaired. Switching off stops new requests and the publication; old copies stay
-in `data/nordic/state.json` and in the history of the repo.
+(a quote or a comma is missing), **both countries count as off**; the log of the step
+**Build the Nordic files** says why, and the data comes back when the file is repaired. Switching
+off stops new requests and the publication; old copies stay in `data/nordic/state.json` and in
+the history of the repo.
 
 An updated Cloudflare Worker (steps above) also looks at the Norwegian files: a tick every
 hour, every 15 minutes in the 3 hours before a coupon closes, every 5 minutes during
@@ -524,43 +544,61 @@ late. See `nordic/README.md` and `SOURCES.md`, sections 6 and 7.
 
 ### Adding a Finnish round by hand
 
-One round takes about 3 minutes. Everybody who uses the app gets it without doing anything;
+Adding a round takes a few minutes. Everybody who uses the app gets it without doing anything;
 while no round is open the app works as it does today (the user types or pastes the matches).
 
 1. **Only the first time:** switch on the line of Finland in `nordic/config.json` (steps above).
    It then reads `"fi": {"data": "on", "source": "manual"}`
 2. On github.com open `nordic` → `manual` → `fi.txt` in this repo and click the pencil at the
    top right (**Edit this file**).
-3. Write the round at the end of the file. Day and time in **Finnish time**; the matches in the
-   order of the coupon, one per line, with a space on both sides of the dash:
+3. Write the round **at the end of the file**. Leave the old rounds alone, their results need
+   them. The matches in the order of the coupon, one per line, with a space on both sides of the
+   dash:
 
    ```
    round: 1
    name: Lauantaivakio 1
    closes: 2.1.2027 15:58
+   matches: 13
    Arsenal - Brentford
    Chelsea - Everton
-   (all matches, 10 to 14)
+   (all 13 matches)
    ```
 
-   `round` is a new number for every round (1, 2, 3 ...); do not change it later, the apps know
-   the round by it. A row counts as 0.25 euros with 13 matches and 0.10 otherwise; if it is
-   different, add a line such as `price: 0,20`. You can copy the list from the page: numbers in
-   front and lines with only figures are skipped, and each team may stand on its own line.
-   **Do not type play percentages or the turnover** (they are the operator's data).
+   * `round` is a new number for every round (1, 2, 3 ...). Do not change it later and do not
+     give it to another round: the apps know the round by it.
+   * `closes` is the closing time in **Finnish time**: day.month.year hour:minute.
+   * `matches` is the number of matches on the coupon (10 to 14). It shows when a line was
+     forgotten or is too much.
+   * A row counts as 0.25 euros with 13 matches and 0.10 otherwise. If it is different, add a
+     line such as `price: 0,20`.
+   * You can copy the list of matches from the page. Numbers in front and lines with only figures
+     are skipped; delete other words such as leagues, times and channels. When each team stands on
+     its own line, the numbers of the matches must be there too.
+   * **Do not type play percentages or the turnover** (they are the operator's data).
 4. **Commit changes...** → **Commit directly to the main branch** → **Commit changes**.
 5. **Actions → bulten → Run workflow** → the green **Run workflow**. After a minute or two click
-   that run: the box **Norway and Finland** on its page says what was read (how many matches,
-   the first and the last one, the closing time). A line that starts with `WARNING` names the
-   wrong line, for example `fi.txt line 47`; correct it and save again. A round with a mistake is
-   not published; the others are not affected. The apps show the round within an hour.
-6. When the matches are over, add the correct row under the same round:
-   `row: 1X2 1X2 1X2 1X21` (`?` for a match that is not known yet). The played coupons in the
-   app count their hits from it.
+   the run at the top of the list. The box **Norway and Finland** at the bottom of its page says
+   what was read: how many matches, the day and time of the close, every match. Compare it with the
+   coupon. When there is no box at all, Finland is off (step 1).
+6. A line in the box that starts with `WARNING: fi:` means that something is wrong. It says what
+   and where, for example `fi.txt line 47` (the numbers of the lines stand on the left of the file).
+   Correct it and repeat steps 4 and 5. A new round with a mistake is not published; rounds that
+   were published before stay as they are.
+7. The apps show the round within about an hour. When Finland was only just switched on, the
+   first round can take up to 6 hours.
+8. When the matches are over, add the correct row under the same round:
+   `row: 1X2 1X2 1X2 1X21` (`?` for a match that is not known yet), then repeat steps 4 and 5.
+   The played coupons in the app count their hits from it. The line is accepted from 100 minutes
+   after the close.
 
-35 days after the close you can delete the lines of a round. If you stop typing rounds, set
-the line of Finland to `"off"` again. With a written permission of Veikkaus the rounds can be
-read automatically: `SOURCES.md`, section 7.
+In a published round you can still correct the closing time or the name of a team; the number
+stays the same. When most of the matches are wrong, give the round a new number.
+
+Delete the lines of a round 35 days after its close. If you delete them earlier, the round is not
+published any more, its played coupons get no results, and the box shows a warning. If you stop
+typing rounds, set the line of Finland to `"off"` again. With a written permission of Veikkaus the
+rounds can be read automatically: `SOURCES.md`, section 7.
 
 ### Run and test locally
 
