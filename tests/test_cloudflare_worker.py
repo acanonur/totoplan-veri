@@ -13,8 +13,9 @@ import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 
+from nordic_data import schedule as nordic_schedule
 from totoplan_data import schedule
-from totoplan_data.timeutil import iso_z
+from totoplan_data.timeutil import iso_z, parse_z
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -92,7 +93,8 @@ const input = JSON.parse(process.argv[2]);
 const out = (x) => console.log(JSON.stringify(x));
 """
 
-# The scheduled handler with a fake fetch: input.files maps a path to a document (null: 404).
+# The scheduled handler with a fake fetch: input.files maps a path to a document, or to the text
+# of the answer (anything else: 404).
 SCHEDULED = """
 const seen = [], posts = [];
 globalThis.fetch = async (url, opts) => {
@@ -100,6 +102,7 @@ globalThis.fetch = async (url, opts) => {
   const u = new URL(url);
   seen.push(u.origin + u.pathname);
   const doc = input.files[u.origin + u.pathname];
+  if (typeof doc === "string") return { ok: true, json: async () => JSON.parse(doc) };
   return doc ? { ok: true, json: async () => doc } : { ok: false, status: 404 };
 };
 const results = [];
@@ -187,7 +190,9 @@ class WorkerRulesRunInNodeTest(unittest.TestCase):
         times = ["2026-12-25T13:05:00Z", "2026-12-25T15:05:00Z", "2026-12-25T14:05:00Z"]
         got = self.scheduled(files, times)
         self.assertEqual(got["sent"], [True, False, False])
-        self.assertEqual(sorted(got["seen"]), sorted(files))
+        # the two Norwegian files are looked for too; here they are not there
+        self.assertEqual(sorted(got["seen"]), sorted(list(files) + [
+            "https://example.test/no/v1/coupons.json", "https://example.test/no/v1/results.json"]))
         self.assertEqual([json.loads(b) for b in got["bodies"]],
                          [{"ref": "main", "inputs": {"force": "false"}}])
 
@@ -201,7 +206,7 @@ AbortSignal.timeout = (ms) => {
 let sent = false;
 globalThis.fetch = (url, opts) => {
   if (opts && opts.method === "POST") { sent = true; return Promise.resolve({ status: 204 }); }
-  if (url.includes("results.json")) {
+  if (url.includes(input.hangs)) {
     return new Promise((_, reject) => {
       if (opts.signal) opts.signal.addEventListener("abort", () => reject(new Error("aborted")));
       setTimeout(() => reject(new Error("never answered")), 5000).unref();
@@ -211,9 +216,93 @@ globalThis.fetch = (url, opts) => {
 };
 const env = { BULTEN_URL: "https://example.test/v1/bulten.json", GITHUB_REPO: "o/r", GITHUB_TOKEN: "x" };
 await w.default.scheduled({ scheduledTime: Date.parse("2026-12-25T12:00:00Z") }, env, {});
-out({ sent, limits: [...new Set(limits)] });
+out({ sent, limits });
 """
-        self.assertEqual(self.node(hang, {}), {"sent": True, "limits": [10000]})
+        for part in ("test/v1/bulten.json", "test/v1/results.json", "no/v1/coupons.json",
+                     "no/v1/results.json", ".json"):        # the last one: all four
+            with self.subTest(hangs=part):
+                self.assertEqual(self.node(hang, {"hangs": part}),
+                                 {"sent": True, "limits": [10000] * 4})
+
+    def norway(self, coupons, results, times):
+        files = {"https://example.test/v1/bulten.json": {"active_bulletins": []}}
+        if coupons is not None:
+            files["https://example.test/no/v1/coupons.json"] = coupons
+        if results is not None:
+            files["https://example.test/no/v1/results.json"] = results
+        return self.scheduled(files, times)["sent"]
+
+    def test_norway_hourly_before_a_close_and_live(self):
+        coupons = {"data": "on", "rounds": [{"closes_at": "2026-12-25T17:00:00Z"}]}
+        results = {"data": "on", "live_windows": [
+            {"from": "2026-12-25T19:00:00Z", "to": "2026-12-25T20:00:00Z"}]}
+        # 11:00 and 13:00, odd hours: only for Norway; 14:00: an even hour, as before; 14:15: a
+        # quarter in the 3 h before the close; 17:15: after it; 19:05: a live match
+        times = ["2026-12-25T11:00:00Z", "2026-12-25T11:15:00Z", "2026-12-25T13:00:00Z",
+                 "2026-12-25T14:00:00Z", "2026-12-25T14:15:00Z", "2026-12-25T14:20:00Z",
+                 "2026-12-25T17:15:00Z", "2026-12-25T19:05:00Z"]
+        self.assertEqual(self.norway(coupons, results, times),
+                         [True, False, True, True, True, False, False, True])
+
+    def test_norway_off_or_unreadable_changes_nothing(self):
+        times = ["2026-12-25T11:00:00Z", "2026-12-25T13:05:00Z", "2026-12-25T14:00:00Z",
+                 "2026-12-25T14:15:00Z"]
+        expected = [False, False, True, False]
+        self.assertEqual(self.norway(None, None, times), expected)
+        off = {"data": "off", "rounds": [{"closes_at": "2026-12-25T17:00:00Z"}],
+               "live_windows": [{"from": "2026-12-25T11:00:00Z", "to": "2026-12-25T15:00:00Z"}]}
+        self.assertEqual(self.norway(off, off, times), expected)
+        for junk in ({"data": "on", "rounds": 5}, {"data": "on"}, [1], "{ broken", "<html>", "null",
+                     {"data": "on", "rounds": [None], "live_windows": [None, 5, {"from": "x"}]}):
+            self.assertEqual(self.norway(junk, junk, times), expected, junk)
+
+    def test_a_repository_without_norway_gets_the_same_ticks_as_before(self):
+        """The Worker is installed by hand, so it may be newer than the files it reads."""
+        times = [BASE + timedelta(minutes=5 * i) for i in range(12 * 72)]
+        live = "2026-12-26T12:25:00Z", "2026-12-26T18:30:00Z"
+        files = {"https://example.test/v1/bulten.json": {"active_bulletins": [{"closes_at": CLOSE}]},
+                 "https://example.test/v1/results.json": {
+                     "live_windows": [{"from": live[0], "to": live[1]}]}}
+        expected = [live[0] <= iso_z(t) <= live[1] or (t.minute % 15 < 5 and old_due(
+            [parse_z(CLOSE)], t)) for t in times]
+        self.assertIn(False, expected)
+        self.assertEqual(self.scheduled(files, [iso_z(t) for t in times])["sent"], expected)
+
+    def test_the_ticks_of_a_normal_week_stay_few(self):
+        """Two Turkish and three Norwegian rounds, Monday to Sunday (GitHub: a run each)."""
+        monday = datetime(2027, 1, 11, tzinfo=timezone.utc)
+
+        def at(day, hour, minute=0):
+            return iso_z(monday + timedelta(days=day, hours=hour, minutes=minute))
+
+        def windows(*spans):            # first kick-off - 5 min to last kick-off + 3 h
+            return [{"from": at(*a), "to": at(*b)} for a, b in spans]
+
+        count = """
+const days = (nordic, windows) => {
+  const n = [0, 0, 0, 0, 0, 0, 0];
+  input.times.forEach((t, i) => {
+    if (w.tickDue(input.closes, new Date(t), windows, nordic)) n[Math.floor(i / 288)]++;
+  });
+  return n;
+};
+out([days(null, input.windows), days(input.nordic, input.windows.concat(input.live))]);
+"""
+        before, now = self.node(count, {
+            "times": [iso_z(monday + timedelta(minutes=5 * i)) for i in range(12 * 24 * 7)],
+            "closes": [at(1, 19, 25), at(5, 12, 25)],
+            "windows": windows(((1, 19, 25), (1, 23, 45)), ((2, 19, 25), (2, 23, 15)),
+                               ((5, 12, 25), (5, 23)), ((6, 13, 55), (6, 22))),
+            "nordic": [at(2, 19, 25), at(5, 14, 55), at(6, 13, 55)],
+            "live": windows(((2, 19, 25), (2, 23, 15)), ((5, 14, 55), (5, 20, 30)),
+                            ((6, 13, 55), (6, 23)))})
+        self.assertTrue(all(a <= b <= a + 40 for a, b in zip(before, now)), (before, now))
+        self.assertLess(max(now), 200, now)             # every 5 minutes would be 288
+        self.assertLess(sum(now), 1.2 * sum(before), (before, now))
+
+    def test_norway_close_window_matches_the_job(self):
+        m = re.search(r"NORDIC_BEFORE_MS = (\d+) \* 3600 \* 1000", read("cloudflare", "worker.js"))
+        self.assertEqual(int(m.group(1)) * 3600, nordic_schedule.LAST_HOURS.total_seconds())
 
     def test_scheduled_with_unreadable_files(self):
         bulletin = "https://example.test/v1/bulten.json"

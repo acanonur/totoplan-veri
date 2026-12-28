@@ -20,6 +20,11 @@
 // results.json is read from the folder of BULTEN_URL; the optional variable
 // RESULTS_URL overrides it. If it cannot be read, no live ticks are sent.
 //
+// Norway (run_nordic.py in the same workflow): no/v1/coupons.json and
+// no/v1/results.json, one folder above that of BULTEN_URL. While its data is on:
+// a tick every hour, every quarter in the 3 h before a close, and every cron
+// tick inside its live windows. If they cannot be read, nothing changes.
+//
 // Secret: GITHUB_TOKEN (fine-grained PAT, only this repo, repository
 // permission "Actions: Read and write", which workflow_dispatch needs; it
 // cannot change any file in the repo). Set it with
@@ -30,6 +35,7 @@
 
 const HOT_BEFORE_MS = 36 * 3600 * 1000;
 const HOT_AFTER_MS = 3 * 3600 * 1000;
+const NORDIC_BEFORE_MS = 3 * 3600 * 1000;    // nordic_data/schedule.py LAST_HOURS
 
 // The workflow file and branch the tick starts (tests/test_cloudflare_worker.py checks them).
 const WORKFLOW = "bulten.yml";
@@ -48,7 +54,8 @@ export function inWindow(windows, nowMs) {
 }
 
 // closesAt is null when bulten.json cannot be read: then every quarter hour is due.
-export function tickDue(closesAt, now, windows = []) {
+// nordic: the close times of the Norwegian coupons, or null when that data is off or unreadable.
+export function tickDue(closesAt, now, windows = [], nordic = null) {
   const nowMs = now.getTime();
   if (inWindow(windows, nowMs)) return true;    // live matches: every cron tick
   if (now.getUTCMinutes() % 15 >= 5) return false;
@@ -57,11 +64,20 @@ export function tickDue(closesAt, now, windows = []) {
   const first15 = now.getUTCMinutes() < 15;
   if (h === 7 && first15) return true;          // daily programme-open run
   if (isHot(closesAt, nowMs)) return true;      // every quarter hour
-  return h % 2 === 0 && first15;                // cold: every 2 hours
+  if (h % 2 === 0 && first15) return true;      // cold: every 2 hours
+  if (nordic === null) return false;
+  return first15 || nordic.some((c) => {        // Norway: hourly, more before a close
+    const d = Date.parse(c) - nowMs;
+    return d > 0 && d <= NORDIC_BEFORE_MS;
+  });
 }
 
 export function resultsUrl(env) {
   return env.RESULTS_URL || new URL("results.json", env.BULTEN_URL).toString();
+}
+
+export function nordicUrl(env, name) {
+  return new URL("../no/v1/" + name, env.BULTEN_URL).toString();
 }
 
 async function readJson(address, nowMs) {
@@ -95,14 +111,34 @@ async function readWindows(env, nowMs) {
   }
 }
 
+async function readNordicCloses(env, nowMs) {
+  try {
+    const doc = await readJson(nordicUrl(env, "coupons.json"), nowMs);
+    return doc.data === "on" ? doc.rounds.map((r) => r.closes_at).filter(Boolean) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function readNordicWindows(env, nowMs) {
+  try {
+    const doc = await readJson(nordicUrl(env, "results.json"), nowMs);
+    return doc.data === "on" && Array.isArray(doc.live_windows) ? doc.live_windows : [];
+  } catch (e) {
+    return [];
+  }
+}
+
 export default {
   async scheduled(event, env, ctx) {
     const now = new Date(event.scheduledTime);
-    const [closes, windows] = await Promise.all([
+    const [closes, windows, nordic, nordicWindows] = await Promise.all([
       readCloses(env, now.getTime()),
       readWindows(env, now.getTime()),
+      readNordicCloses(env, now.getTime()),
+      readNordicWindows(env, now.getTime()),
     ]);
-    if (!tickDue(closes, now, windows)) return;
+    if (!tickDue(closes, now, windows.concat(nordicWindows), nordic)) return;
     if (!env.GITHUB_TOKEN) {
       throw new Error("the secret GITHUB_TOKEN is not set");
     }

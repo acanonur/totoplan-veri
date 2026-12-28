@@ -21,6 +21,8 @@ gerekmez. Testler ağa çıkmaz.
 |---|---|
 | `run.py` | Giriş noktası (`bulten.json`). |
 | `run_results.py` | Skor ve sonuç adımının giriş noktası (`results.json`). |
+| `run_nordic.py` | Norveç ve Finlandiya adımının giriş noktası. |
+| `nordic/`, `nordic_data/` | Norveç ve Finlandiya: ülke anahtarı (`nordic/config.json`), elle yazılan kuponlar, kod. |
 | `totoplan_data/` | Kod: `sources/` (operatör, oyun yüzdeleri, oranlar, canlı skor), `teammap.py`, `build.py`, `schedule.py`, `state.py`, `validate.py`, `http.py`, `results*.py`. |
 | `team_map.json` | Takım adı eşleştirme listesi (elle bakılır). |
 | `github/workflows/bulten.yml` | GitHub Actions şablonu (`.github/workflows/` altına taşınacak). |
@@ -121,7 +123,8 @@ yine `FT`, `official` olur ve skor `null` kalır.
 
 GitHub cron'u her 15 dakikada uyanır; **kod** bültende işin yapılıp yapılmayacağına karar verir
 (sonuç adımı her çalıştırmada çalışır ve gerekmiyorsa istek göndermez). Site, `results.json`
-değiştiğinde de (ya da son yayın başarısız olduğu için eski kaldıysa) commit edilip yayınlanır:
+ya da bir Norveç/Finlandiya dosyası değiştiğinde de (ya da son yayın başarısız olduğu için eski
+kaldıysa) commit edilip yayınlanır:
 
 * Kapanışa 36 saat kala ile kapanıştan 3 saat sonra arası: 15 dakikada bir.
 * Diğer zamanlar: 2 saatte bir.
@@ -129,7 +132,7 @@ değiştiğinde de (ya da son yayın başarısız olduğu için eski kaldıysa) 
 
 Yayın, içerik değiştiyse yapılır (`generated_at` hariç özet karşılaştırılır) ya da
 son yayından 6 saat geçtiyse (kalp atışı); `force` işaretli elle çalıştırma her zaman yayınlar. Yalnızca yayınlanan değişiklikler commit edilir
-(`site/`, `data/archive/` ve `data/state.json`). Kalp atışı sayesinde en az 6 saatte bir commit olur;
+(`site/` ve `data/`: arşiv ve durum dosyaları). Kalp atışı sayesinde en az 6 saatte bir commit olur;
 bu, GitHub'ın herkese açık depolarda 60 gün hareketsiz kalan zamanlanmış işleri kapatmasını önlemelidir.
 GitHub, GITHUB_TOKEN ile yapılan commit'lerin hareket sayılıp sayılmadığını belgelemediği için iş akışı
 ayrıca her pazartesi sabahı kendini "enable" API'siyle yeniden etkinleştirir (yaygın keepalive yöntemi).
@@ -177,6 +180,58 @@ tetik gider.
 Veri deposu kodun kendi kopyasını kullanır: `run_results.py`, `totoplan_data/`,
 `cloudflare/`, `tests/`, `README.md`, `SOURCES.md` ve iş akışı
 (`.github/workflows/bulten.yml`) oraya da kopyalanmalıdır.
+
+**Dikkat:** Norveç ve Finlandiya parçaları (`run_nordic.py`, `nordic/`, `nordic_data/`,
+testleri, iş akışındaki "Nordic" adımları, `worker.js` içindeki Norveç bölümü ve bu
+belgelerdeki bölümler) önce veri deposuna eklendi. Uygulama deposundaki `data-pipeline/`
+klasöründe yoksalar o klasörü buraya kopyalamayın: iş akışındaki "Nordic" adımları ve
+`worker.js` içindeki Norveç bölümü silinir, Norveç dosyaları da artık yenilenmez.
+
+### Norveç ve Finlandiya
+
+Aynı depo, Norveç ve Finlandiya uygulamaları için de dosya üretir:
+`no/v1/coupons.json`, `no/v1/results.json` ve `fi/v1/` altında aynıları
+(`run_nordic.py`, `nordic_data/`). Bu adım iş akışında Türkiye adımlarından sonra
+çalışır; hata verse de Türkiye yayınını durdurmaz. Kaynak yanıt vermezse yarım dakika
+sonra vazgeçer.
+
+**Başlangıçta iki ülke de kapalıdır**; güncel durum `nordic/config.json` dosyasında yazar.
+Kapalı bir ülke için hiç istek gönderilmez, dosyalarında yalnızca `"data": "off"` yazar.
+Finlandiya yazılı izin olmadan açılmaz. Norveç açılırsa veri, operatörün kendi sitesinin de
+kullandığı, herkese açık ama belgelenmemiş bir adresten okunur. Bu konuda operatörle
+yapılmış bir anlaşma **yoktur** (`SOURCES.md`, bölüm 6). Operatör itiraz ederse Norveç'i
+hemen kapatın.
+
+**Bir ülkeyi kapatmak** (tarayıcıdan, programlama gerekmez; örnek Norveç):
+
+1. github.com'da oturum açın, bu depoyu açın, `nordic` klasörüne ve `config.json`
+   dosyasına tıklayın.
+2. Sağ üstteki kaleme (**Edit this file**) tıklayın.
+3. `"no"` ile başlayan satırda `"on"` yazan yeri `"off"` yapın. Tırnaklar kalsın, başka
+   bir şeye dokunmayın. Satır şöyle olur:
+   `"no": {"data": "off", "source": "norsk_tipping"},`
+4. **Commit changes...** düğmesine basın. Açılan pencerede **Commit directly to the main
+   branch** seçili olsun; **Commit changes** ile kaydedin.
+5. Hemen etkili olsun diye **Actions → bulten → Run workflow** deyin ve yeşil **Run
+   workflow** düğmesine basın. Bunu yapmazsanız bir sonraki çalıştırmada etkili olur
+   (sakin günde birkaç saat sürebilir).
+6. Yaklaşık 10 dakika sonra
+   `https://acanonur.github.io/totoplan-veri/no/v1/coupons.json` adresini açın. `data`
+   sözcüğünün karşısında `off` yazmalı. Uygulamalar, dosyayı bir sonraki okumalarında veri
+   olmadığını görür.
+
+Açmak için aynı yerde `"on"` yazın. Finlandiya'nın satırı `"fi"` ile başlar;
+orayı yazılı izin olmadan açmayın.
+Dosya bozulursa (tırnak ya da virgül eksikse) **iki ülke de kapalı sayılır**; nedeni,
+çalıştırmanın **Build the Nordic files** adımının günlüğünde yazar. Dosya düzelince veri geri
+gelir. Kapatmak yeni istekleri ve yayını durdurur; eski kopyalar `data/nordic/state.json`
+içinde ve deponun geçmişinde kalır.
+
+Cloudflare Worker'ı güncellerseniz (yukarıdaki adımlar) Norveç dosyalarına da bakar: saatte
+bir, kupon kapanmadan önceki 3 saatte 15 dakikada bir, maç sırasında 5 dakikada bir tetikler.
+Güncellemezseniz eskisi gibi çalışır, ama Norveç yalnızca Türkiye kurallarıyla başlayan
+çalıştırmalarda yenilenir: sakin günde yaklaşık 2 saatte bir, yani canlı sonuçlar geç gelir.
+Ayrıntılar: `nordic/README.md` ve `SOURCES.md` bölüm 6-7.
 
 ### Yerel çalıştırma ve test
 
@@ -234,6 +289,8 @@ network.
 |---|---|
 | `run.py` | Entry point for `bulten.json` (works with `python3 -I`). |
 | `run_results.py` | Entry point for `results.json` (works with `python3 -I`). |
+| `run_nordic.py` | Entry point for Norway and Finland (works with `python3 -I`). |
+| `nordic/`, `nordic_data/` | Norway and Finland: the switch per country (`nordic/config.json`), typed coupons, code. |
 | `totoplan_data/` | Code: `sources/` (operator, play percentages, odds, live scores), `teammap.py`, `build.py`, `schedule.py`, `state.py`, `validate.py`, `http.py`, `results*.py`. |
 | `team_map.json` | Hand-kept team name map. |
 | `github/workflows/bulten.yml` | GitHub Actions template (move to `.github/workflows/`). |
@@ -318,10 +375,11 @@ GitHub's cron wakes up every 15 minutes; the **code** decides what the bulletin 
 * Once a day at 07:07 UTC (10:07 Turkey time, when the new programme opens).
 
 The site is deployed when the content hash (without `generated_at`) changed, or
-when the last deploy is more than 6 h old (heartbeat), or when `results.json` changed (or differs
-from the last one that was deployed); a manual run with `force` always deploys.
+when the last deploy is more than 6 h old (heartbeat), or when `results.json` or a file of
+Norway or Finland changed (or differs from the last one that was deployed); a manual run
+with `force` always deploys.
 Only a published change is
-committed (`site/`, `data/archive/` and `data/state.json`); thanks to the heartbeat
+committed (`site/` and `data/`: the archive and the states); thanks to the heartbeat
 that is at least one commit every 6 hours, which should keep GitHub from disabling
 the schedule after 60 days without activity in a public repository. GitHub does not
 document whether commits made with GITHUB_TOKEN count as activity, so the workflow
@@ -366,6 +424,57 @@ new code but a cron left at `*/15`, live matches get a tick every 15 minutes.
 The data repo runs its own copy of the code: copy `run_results.py`, `totoplan_data/`,
 `cloudflare/`, `tests/`, `README.md`, `SOURCES.md` and the workflow
 (`.github/workflows/bulten.yml`) there too.
+
+**Careful:** the parts for Norway and Finland (`run_nordic.py`, `nordic/`, `nordic_data/`,
+their tests, the "Nordic" steps of the workflow, the Norwegian part of `worker.js` and
+the sections in these documents) were added in the data repo first. If the folder
+`data-pipeline/` of the app repo does not have them, do not copy it over this one: the
+"Nordic" steps and the Norwegian part of `worker.js` would be gone, and the Norwegian
+files would not be refreshed any more.
+
+### Norway and Finland
+
+The same repo also builds the files of the Norwegian and the Finnish app:
+`no/v1/coupons.json`, `no/v1/results.json` and the same under `fi/v1/`
+(`run_nordic.py`, `nordic_data/`). It runs in the workflow after the Turkish steps,
+with its own state (`data/nordic/`) and cache key, and cannot stop the Turkish
+publication. It gives up on a source that does not answer after half a minute.
+
+**Both countries start switched off**; `nordic/config.json` says how it is now. For a
+country that is off no request is sent, and its files only say `"data": "off"`. Finland is
+not switched on without a written permission. When Norway is on, its data is read from a
+public but undocumented address that the operator's own site uses. There is **no** agreement
+with the operator about it (`SOURCES.md`, section 6). If the operator objects, switch Norway
+off at once.
+
+**Switching a country off** (in the browser, no programming; the example is Norway):
+
+1. Sign in to github.com, open this repo, click the folder `nordic` and the file
+   `config.json`.
+2. Click the pencil at the top right (**Edit this file**).
+3. In the line that starts with `"no"`, change `"on"` to `"off"`. Keep the quotes and touch
+   nothing else. The line then reads
+   `"no": {"data": "off", "source": "norsk_tipping"},`
+4. Click **Commit changes...**. In the window, **Commit directly to the main branch** must be
+   chosen; save with **Commit changes**.
+5. To apply it at once: **Actions → bulten → Run workflow**, then the green **Run workflow**
+   button. Without this it applies with the next run (on a quiet day that may take some
+   hours).
+6. After about 10 minutes open
+   `https://acanonur.github.io/totoplan-veri/no/v1/coupons.json`. It must say `off` next to
+   the word `data`. The apps see that there is no data when they next read the file.
+
+To switch it on, write `"on"` in the same place. The line of Finland starts with
+`"fi"`; do not switch it on without a written permission. If the file gets broken (a quote or a comma is missing), **both countries count as
+off**; the log of the step **Build the Nordic files** says why, and the data comes back when
+the file is repaired. Switching off stops new requests and the publication; old copies stay
+in `data/nordic/state.json` and in the history of the repo.
+
+An updated Cloudflare Worker (steps above) also looks at the Norwegian files: a tick every
+hour, every 15 minutes in the 3 hours before a coupon closes, every 5 minutes during
+matches. Without the update everything works as before, but Norway is refreshed only in the
+runs that the Turkish rules start: about every 2 hours on a quiet day, so live results come
+late. See `nordic/README.md` and `SOURCES.md`, sections 6 and 7.
 
 ### Run and test locally
 

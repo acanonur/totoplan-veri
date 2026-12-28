@@ -267,3 +267,94 @@ stands:
 There is no setting that switches iddaa off; removing it is a small code change in
 `sources/odds.py` (`provider_list`) and `sources/dealers.py` (`fetch_active`).
 The live scores for `results.json` do not come from iddaa.
+
+## 6. Norway (`run_nordic.py`, Tipping)
+
+Starts switched off; `nordic/config.json` says how it is now. The rest of this section is
+what happens when it is on.
+
+Checked on 27 Dec 2026. `GET` only, no login, no cookie, no key.
+`User-Agent: coupon-data-job/1.0` (no name, no address), 10 s timeout, half a minute for
+all requests of a run together, size cap.
+`api.norsk-tipping.no/robots.txt` answers 404.
+
+| What | URL under `https://api.norsk-tipping.no/PoolGamesSportInfo/v1/api/tipping` | Used for |
+|---|---|---|
+| Open coupons | `/live-info` | `gameDays[]`: `dayType`, `game`. One coupon each for midweek, Saturday, Sunday. |
+| One coupon with results | `/game/resulted-and-closest-before-date?date=<UTC>` | The coupon whose sale stop is the nearest one strictly before the date; asked with our sale stop + 1 s and used only when the id is ours. |
+
+The site's buying interface (`PoolGamesSportBet`) is never called. The two
+addresses are the ones the operator's own page uses; they are not a documented or
+offered API and can change without notice.
+
+Fields read from `game`: `gameEngineBetObjectId` (round id),
+`gameEngineFullTimeGameId` (8 Saturday, 9 Sunday, 10 midweek), `status` (`OPENED`,
+`DONE`), `sales.fullTime.saleStopDate` and `saleAmount`,
+`tips.fullTime.peoples`/`expert` (per cent, in the order of `matches` in the answer),
+`prizes.fullTime` (only when `DONE`), and per match `gameEngineSortingNumber`,
+`teams.*.webName`, `arrangement.name`, `date`, `withdraws.fullTime` (cancelled, stopped
+or moved: `postponed` until the operator confirms the sign drawn by lot),
+`status.gameEngineId`, `results.current`/`fullTime`. The half-time game is never read
+into the files.
+
+**Never observed** (read from the operator's page code or unknown), so check it on a
+match day:
+
+* which of the two addresses carries a coupon between sale stop and `DONE` (the
+  code works with either, both or none);
+* the status ids of a match in play, at half time or postponed (seen: 0 not started,
+  100 ended; any other is written in the log, with the raw values of the first two such
+  matches, and the last known value stays);
+* a running score, and how long it takes to appear;
+* a match drawn by lot (`withdraws` was false in every sample);
+* coupon status values other than `OPENED` and `DONE`.
+
+**Terms, as found.** The customer terms and game rules
+(`norsk-tipping.no/bli-kunde/no/kundevilkaar-og-spilleregler`) have no clause on
+copyright in site data, databases, automated reading or reuse by others, and they
+bind customers. The privacy and cookie pages say nothing either. The only rights
+line found is "(c) 2026 Norsk Tipping AS". No developer terms or API portal were
+found, and there is no agreement with the operator. The public's and the experts'
+percentages are the operator's own content, and Norwegian law protects databases
+(åndsverkloven section 24): ask the operator for permission, and if it objects, switch
+Norway off (below). No bookmaker name appears in the files.
+
+**Rate.** `live-info` once an hour (about 24 a day), every 15 minutes in the 3 hours
+before a sale stop, and on each tick while a match is played; the results address
+only for a coupon in play or waiting for its final result. At most 3 requests per
+run. Worked out for a normal week (three coupons, a tick every 5 minutes during
+matches): about 25 requests on a day without matches, 65 to 150 on a match day.
+
+**Switch off:** `nordic/config.json`, `"no": {"data": "off", ...}`, commit; from the next
+run on there is no request. The steps in the GitHub web page are in `README.md`
+("Norway and Finland"). What was read before stays in `data/nordic/state.json` and in
+the history of this repo; if the operator wants it gone, both must be cleaned too.
+
+## 7. Finland (Vakio): off
+
+`nordic/config.json` has `"data": "off"`: **no request is sent** to the operator and
+the app is told that there is no data.
+
+Why: nothing read allows a server job that feeds a third-party app. The operator's
+customer terms ask for prior written consent to use the site's content (seen only as
+a search extract; read the page), its published code licence is for personal use,
+app stores ask for specific permission, and `veikkaus.fi/robots.txt` refuses some
+automated agents altogether.
+
+The parser (`nordic_data/sources/veikkaus.py`) is written from the documented shape
+of two addresses (open rounds, popularity per round) and is tested with invented
+data only; it has never been run against the operator. It gives no kick-off times, no
+league and no results.
+
+To switch it on:
+
+1. Get a **written** permission from the operator to read these two interfaces from
+   a server and to republish the values in the app (the paid tier included).
+2. Set `"fi": {"data": "on", "source": "veikkaus", "permission": "<who gave it, and the
+   day as YYYY-MM-DD>"}`, with the real name and day in place of the part in `< >`.
+3. Check the first answers by hand: the field names, the closing times, and that the
+   operator accepts the request headers (`X-ESA-API-Key: ROBOT`).
+
+Results would still be typed by hand (`nordic/manual/fi.json`). Without a
+permission, rounds can be typed there with `"data": "on", "source": "manual"`; check
+first that you may publish what you type.
