@@ -321,7 +321,7 @@ the owner's. No bookmaker name appears in the files.
 before a sale stop, and on each tick while a match is played; the results address
 only for a coupon in play or waiting for its final result. At most 3 requests per
 run. Worked out for a normal week (three coupons, a tick every 5 minutes during
-matches): about 25 requests on a day without matches, 65 to 140 on a match day.
+matches): about 25 requests on a day without matches, 65 to 150 on a match day.
 
 **Switch off:** `nordic/config.json`, `"no": {"data": "off", ...}`, commit; from the next
 run on there is no request. The steps in the GitHub web page are in `README.md`

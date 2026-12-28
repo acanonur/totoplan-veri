@@ -184,8 +184,8 @@ Veri deposu kodun kendi kopyasını kullanır: `run_results.py`, `totoplan_data/
 **Dikkat:** Norveç ve Finlandiya parçaları (`run_nordic.py`, `nordic/`, `nordic_data/`,
 testleri, iş akışındaki "Nordic" adımları, `worker.js` içindeki Norveç bölümü ve bu
 belgelerdeki bölümler) önce veri deposuna eklendi. Uygulama deposundaki `data-pipeline/`
-klasöründe yoksalar o klasörü buraya kopyalamayın: bu parçalar silinir ve Norveç
-dosyaları yenilenmez olur.
+klasöründe yoksalar o klasörü buraya kopyalamayın: iş akışındaki "Nordic" adımları ve
+`worker.js` içindeki Norveç bölümü silinir, Norveç dosyaları da artık yenilenmez.
 
 ### Norveç ve Finlandiya
 
@@ -427,8 +427,9 @@ The data repo runs its own copy of the code: copy `run_results.py`, `totoplan_da
 **Careful:** the parts for Norway and Finland (`run_nordic.py`, `nordic/`, `nordic_data/`,
 their tests, the "Nordic" steps of the workflow, the Norwegian part of `worker.js` and
 the sections in these documents) were added in the data repo first. If the folder
-`data-pipeline/` of the app repo does not have them, do not copy it over this one: they
-would be gone, and the Norwegian files would not be refreshed any more.
+`data-pipeline/` of the app repo does not have them, do not copy it over this one: the
+"Nordic" steps and the Norwegian part of `worker.js` would be gone, and the Norwegian
+files would not be refreshed any more.
 
 ### Norway and Finland
 
