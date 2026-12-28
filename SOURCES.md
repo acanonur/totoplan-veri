@@ -270,6 +270,9 @@ The live scores for `results.json` do not come from iddaa.
 
 ## 6. Norway (`run_nordic.py`, Tipping)
 
+Starts switched off; `nordic/config.json` says how it is now. The rest of this section is
+what happens when it is on.
+
 Checked on 27 Dec 2026. `GET` only, no login, no cookie, no key.
 `User-Agent: coupon-data-job/1.0` (no name, no address), 10 s timeout, half a minute for
 all requests of a run together, size cap.
