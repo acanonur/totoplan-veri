@@ -76,8 +76,8 @@
        "no": 3,
        "play_pct": [
         8,
-        15,
-        77
+        14,
+        78
        ],
        "prob": null,
        "prob_src": null
@@ -434,7 +434,7 @@
      "title": "Midtukekupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 531723,
+     "turnover": 559306,
      "week": 53
     },
     "69605": {
@@ -460,9 +460,9 @@
        "league": "ENG Premier League",
        "no": 1,
        "play_pct": [
-        47,
+        46,
         24,
-        29
+        30
        ],
        "prob": null,
        "prob_src": null
@@ -482,9 +482,9 @@
        "league": "ENG Premier League",
        "no": 2,
        "play_pct": [
-        57,
+        58,
         20,
-        23
+        22
        ],
        "prob": null,
        "prob_src": null
@@ -504,8 +504,8 @@
        "league": "ENG Premier League",
        "no": 3,
        "play_pct": [
-        56,
-        21,
+        57,
+        20,
         23
        ],
        "prob": null,
@@ -526,8 +526,8 @@
        "league": "ENG Premier League",
        "no": 4,
        "play_pct": [
-        51,
-        25,
+        52,
+        24,
         24
        ],
        "prob": null,
@@ -658,8 +658,8 @@
        "league": "ENG League 2",
        "no": 10,
        "play_pct": [
-        47,
-        26,
+        48,
+        25,
         27
        ],
        "prob": null,
@@ -702,9 +702,9 @@
        "league": "SKO Premiership",
        "no": 12,
        "play_pct": [
-        45,
+        46,
         27,
-        28
+        27
        ],
        "prob": null,
        "prob_src": null
@@ -863,7 +863,7 @@
      "title": "Lørdagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 300909,
+     "turnover": 310240,
      "week": 53
     },
     "69606": {
@@ -1110,8 +1110,8 @@
        "no": 11,
        "play_pct": [
         29,
-        23,
-        48
+        22,
+        49
        ],
        "prob": null,
        "prob_src": null
@@ -1131,9 +1131,9 @@
        "league": "FRA Ligue 1",
        "no": 12,
        "play_pct": [
-        34,
+        33,
         26,
-        40
+        41
        ],
        "prob": null,
        "prob_src": null
@@ -1292,13 +1292,13 @@
      "title": "Søndagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 126613,
+     "turnover": 132227,
      "week": 53
     }
    },
-   "tried_at": "2026-12-29T09:31:15Z",
+   "tried_at": "2026-12-29T10:31:13Z",
    "typed": [],
-   "written_at": "2026-12-29T09:31:15Z"
+   "written_at": "2026-12-29T10:31:13Z"
   }
  },
  "version": 1
