@@ -120,8 +120,8 @@
        "no": 5,
        "play_pct": [
         62,
-        25,
-        13
+        24,
+        14
        ],
        "prob": null,
        "prob_src": null
@@ -434,7 +434,7 @@
      "title": "Midtukekupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 472709,
+     "turnover": 479314,
      "week": 53
     },
     "69605": {
@@ -863,7 +863,7 @@
      "title": "Lørdagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 288847,
+     "turnover": 289543,
      "week": 53
     },
     "69606": {
@@ -999,8 +999,8 @@
        "league": "SPA LaLiga",
        "no": 6,
        "play_pct": [
-        58,
-        20,
+        59,
+        19,
         22
        ],
        "prob": null,
@@ -1292,13 +1292,13 @@
      "title": "Søndagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 119481,
+     "turnover": 120245,
      "week": 53
     }
    },
-   "tried_at": "2026-12-28T23:16:14Z",
+   "tried_at": "2026-12-29T00:16:37Z",
    "typed": [],
-   "written_at": "2026-12-28T23:16:14Z"
+   "written_at": "2026-12-29T00:16:37Z"
   }
  },
  "version": 1
