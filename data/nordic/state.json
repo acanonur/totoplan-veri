@@ -31,9 +31,9 @@
        "league": "ENG Premier League",
        "no": 1,
        "play_pct": [
-        33,
+        34,
         29,
-        38
+        37
        ],
        "prob": null,
        "prob_src": null
@@ -434,7 +434,7 @@
      "title": "Midtukekupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 509883,
+     "turnover": 531723,
      "week": 53
     },
     "69605": {
@@ -504,9 +504,9 @@
        "league": "ENG Premier League",
        "no": 3,
        "play_pct": [
-        55,
+        56,
         21,
-        24
+        23
        ],
        "prob": null,
        "prob_src": null
@@ -592,9 +592,9 @@
        "league": "ENG League 1",
        "no": 7,
        "play_pct": [
-        55,
+        56,
         20,
-        25
+        24
        ],
        "prob": null,
        "prob_src": null
@@ -659,8 +659,8 @@
        "no": 10,
        "play_pct": [
         47,
-        25,
-        28
+        26,
+        27
        ],
        "prob": null,
        "prob_src": null
@@ -863,7 +863,7 @@
      "title": "Lørdagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 295330,
+     "turnover": 300909,
      "week": 53
     },
     "69606": {
@@ -912,8 +912,8 @@
        "no": 2,
        "play_pct": [
         51,
-        25,
-        24
+        26,
+        23
        ],
        "prob": null,
        "prob_src": null
@@ -999,9 +999,9 @@
        "league": "SPA LaLiga",
        "no": 6,
        "play_pct": [
-        59,
+        60,
         19,
-        22
+        21
        ],
        "prob": null,
        "prob_src": null
@@ -1021,9 +1021,9 @@
        "league": "ITA Serie A",
        "no": 7,
        "play_pct": [
-        38,
+        37,
         26,
-        36
+        37
        ],
        "prob": null,
        "prob_src": null
@@ -1043,9 +1043,9 @@
        "league": "ITA Serie A",
        "no": 8,
        "play_pct": [
-        33,
+        32,
         25,
-        42
+        43
        ],
        "prob": null,
        "prob_src": null
@@ -1065,9 +1065,9 @@
        "league": "ITA Serie A",
        "no": 9,
        "play_pct": [
-        55,
+        56,
         20,
-        25
+        24
        ],
        "prob": null,
        "prob_src": null
@@ -1292,13 +1292,13 @@
      "title": "Søndagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 123607,
+     "turnover": 126613,
      "week": 53
     }
    },
-   "tried_at": "2026-12-29T08:31:12Z",
+   "tried_at": "2026-12-29T09:31:15Z",
    "typed": [],
-   "written_at": "2026-12-29T08:31:12Z"
+   "written_at": "2026-12-29T09:31:15Z"
   }
  },
  "version": 1
