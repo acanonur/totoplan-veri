@@ -2,11 +2,11 @@
  "closes": [
   "2026-12-29T19:25:00Z"
  ],
- "content_hash": "2b4587efae62dc736efcef7e15b104e71444d97fdb77935a0e8767516f98f25d",
- "last_deploy_at": "2026-12-29T16:46:22Z",
+ "content_hash": "5181cfbde11fc92da7855b4df7c637b3c13ba25f6927b62c13ad0c702eacfd67",
+ "last_deploy_at": "2026-12-29T17:01:09Z",
  "last_odds_at": "2026-12-29T15:31:20Z",
  "last_odds_try_at": "2026-12-29T15:31:20Z",
- "last_publish_at": "2026-12-29T16:46:22Z",
+ "last_publish_at": "2026-12-29T17:01:09Z",
  "offset": {
   "2026/2027": 352
  },
@@ -1124,9 +1124,9 @@
       "league": "Premier League",
       "no": 6,
       "play_pct": [
-       4.0,
+       4.5,
        10.9,
-       85.1
+       84.6
       ],
       "play_pct_sources": 4,
       "prob": [
@@ -1136,7 +1136,7 @@
       ],
       "prob_src": "odds",
       "value": [
-       2.93,
+       2.6,
        1.63,
        0.83
       ]
@@ -1387,7 +1387,7 @@
     ],
     "odds_at": "2026-12-29T15:31:20Z",
     "opens_at": "2026-12-27T07:00:00Z",
-    "percentages_at": "2026-12-29T16:46:22Z",
+    "percentages_at": "2026-12-29T17:01:09Z",
     "program_no": 377,
     "season": "2026-2027",
     "status": "open",
@@ -1554,7 +1554,7 @@
     }
    },
    "pct": {
-    "at": "2026-12-29T16:46:22Z",
+    "at": "2026-12-29T17:01:09Z",
     "by_ext": {
      "3409915": [
       [
@@ -1646,9 +1646,9 @@
      ],
      "3416409": [
       [
-       4.0,
+       4.5,
        10.9,
-       85.1
+       84.6
       ],
       4
      ],
