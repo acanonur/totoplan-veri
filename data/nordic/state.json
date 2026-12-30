@@ -14,7 +14,7 @@
      "closes_at": "2026-12-30T19:25:00Z",
      "game": "tipping",
      "kind": "midweek",
-     "listed": true,
+     "listed": false,
      "matches": [
       {
        "away": "Liverpool",
@@ -433,7 +433,7 @@
      "source": "norsk_tipping",
      "title": "Midtukekupongen",
      "told_at": null,
-     "tried_at": null,
+     "tried_at": "2026-12-30T19:26:09Z",
      "turnover": 2489333,
      "week": 53
     },
@@ -863,7 +863,7 @@
      "title": "Lørdagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 469226,
+     "turnover": 470235,
      "week": 53
     },
     "69606": {
@@ -1292,13 +1292,13 @@
      "title": "Søndagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 208046,
+     "turnover": 208166,
      "week": 53
     }
    },
-   "tried_at": "2026-12-30T19:16:10Z",
+   "tried_at": "2026-12-30T19:26:09Z",
    "typed": [],
-   "written_at": "2026-12-30T19:16:10Z"
+   "written_at": "2026-12-30T19:26:09Z"
   }
  },
  "version": 1
