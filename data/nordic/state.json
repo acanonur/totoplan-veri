@@ -98,8 +98,8 @@
        "no": 4,
        "play_pct": [
         18,
-        26,
-        56
+        25,
+        57
        ],
        "prob": null,
        "prob_src": null
@@ -434,7 +434,7 @@
      "title": "Midtukekupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 929505,
+     "turnover": 956612,
      "week": 53
     },
     "69605": {
@@ -863,7 +863,7 @@
      "title": "Lørdagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 375697,
+     "turnover": 377611,
      "week": 53
     },
     "69606": {
@@ -1292,13 +1292,13 @@
      "title": "Søndagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 166581,
+     "turnover": 167333,
      "week": 53
     }
    },
-   "tried_at": "2026-12-30T06:01:10Z",
+   "tried_at": "2026-12-30T07:01:11Z",
    "typed": [],
-   "written_at": "2026-12-30T06:01:10Z"
+   "written_at": "2026-12-30T07:01:11Z"
   }
  },
  "version": 1
