@@ -4,8 +4,9 @@ import copy
 import unittest
 from datetime import timedelta
 
-from tests.nordic_fixtures import (BEFORE_DATE, KICK, LIVE_INFO, PRIZES, SALE_STOP, Job, finished,
-                               game, live_info, set_score, withdraw, z)
+from tests.nordic_fixtures import (BEFORE_DATE, FIRST_HALF, HALF_TIME, KICK, LIVE_INFO, PRIZES,
+                               SALE_STOP, SECOND_HALF, UNKNOWN, Job, finished, game, live_info,
+                               set_score, withdraw, z)
 from totoplan_data.http import HttpError
 
 FRIDAY = SALE_STOP - timedelta(days=1)
@@ -40,12 +41,11 @@ class ResultsTest(unittest.TestCase):
     def test_only_live_info_has_it(self):
         self.tick(T1, info=set_score(game(), 1, 1, 0))
         self.assertEqual(self.score(), ("LIVE", 1, 0, None))
-        self.assertIn("En ukjent tekst", self.job.log)      # the unknown status is written down
 
-    def test_the_raw_values_of_a_match_in_play_are_logged(self):
+    def test_the_raw_values_of_a_match_in_an_unknown_state_are_logged(self):
         g = game()
         for no in (1, 2, 3):
-            set_score(g, no, no, 0)
+            set_score(g, no, no, 0, status=UNKNOWN)
         g["matches"][0]["status"]["minute"] = 37            # a field nobody knows of yet
         g["matches"][1]["results"]["current"]["note"] = "x" * 1000
         self.tick(T1, info=g)
@@ -57,12 +57,20 @@ class ResultsTest(unittest.TestCase):
                       '"gameEngineConfirmation":false},"fullTime":null}', lines[1])
         self.assertNotIn("halfTime", lines[1])
         self.assertLess(max(map(len, lines)), 300)          # so the log does not cut them
+        self.assertEqual(self.job.log.count("En ukjent tekst"), 2 + 3)      # and all three named
+        self.assertEqual([self.score(no) for no in (1, 2, 3)],
+                         [("LIVE", 1, 0, None), ("LIVE", 2, 0, None), ("LIVE", 3, 0, None)])
 
-    def test_no_raw_values_of_the_states_that_are_known(self):
+    def test_nothing_is_logged_of_the_states_that_are_known(self):
         g = set_score(game(), 1, 2, 0, confirmed=True)
+        for no, status in ((2, FIRST_HALF), (3, HALF_TIME), (4, SECOND_HALF)):
+            set_score(g, no, 0, 1, status=status)
         self.tick(T1, info=g)
-        self.assertNotIn(": status {", self.job.log)
-        self.assertNotIn(": results {", self.job.log)
+        self.assertEqual([self.score(no) for no in (1, 2, 3, 4, 5)],
+                         [("FT", 2, 0, "1")] + [("LIVE", 0, 1, None)] * 3
+                         + [("NS", None, None, None)])
+        for text in ("unknown status", ": status {", ": results {"):
+            self.assertNotIn(text, self.job.log)
 
     def test_a_score_before_the_kickoff_is_not_a_running_one(self):
         g = set_score(set_score(game(), 1, 0, 0), 11, 0, 0)     # match 11 starts later
@@ -265,7 +273,7 @@ class ResultsTest(unittest.TestCase):
         self.assertEqual(self.score(), ("FT", 0, 2, "2"))
 
     def test_zeros_in_every_class_are_not_the_prizes(self):
-        """A coupon in play already has these zeros."""
+        """A coupon has these zeros before its first match."""
         early = finished()
         early["prizes"] = {"fullTime": {k: {"numberOfWinners": 0} for k in PRIZES}}
         self.tick(LATE_END, before=early)
@@ -292,8 +300,11 @@ class ResultsTest(unittest.TestCase):
         self.assertEqual(self.job.doc(name="results")["live_windows"], [])
 
     def test_prizes_of_a_coupon_in_play_are_not_published(self):
-        g = game(prizes={"tenGroup": {"numberOfWinners": 3}})
+        """While the matches go on the source counts the winners as if they were over."""
+        g = set_score(game(prizes=PRIZES), 1, 1, 0)
         self.tick(T1, info=g)
+        self.tick(T2, before=g)
+        self.assertEqual(self.score(), ("LIVE", 1, 0, None))
         self.assertNotIn("prizes", self.job.round(name="results"))
 
     def test_live_windows(self):
@@ -335,6 +346,64 @@ class ResultsTest(unittest.TestCase):
 
 
 LATE_END = KICK + timedelta(hours=5)
+
+
+class MatchDayTest(unittest.TestCase):
+    """A coupon from its sale stop to its prizes, told as the source did on 30 December 2026.
+
+    live-info lists only the next coupon of that day by then; the other address has ours.
+    """
+
+    def test_from_the_sale_stop_to_the_prizes(self):
+        job = Job(self)
+        job.run(FRIDAY, {LIVE_INFO: live_info(game())})
+        g = game(prizes=PRIZES)                     # running figures, long before the end
+        routes = {LIVE_INFO: live_info(game(70009, sale_stop=SALE_STOP + timedelta(days=7))),
+                  BEFORE_DATE: g}
+        job.run(SALE_STOP + timedelta(minutes=1), routes)
+        self.assertIsNotNone(job.round(70009))
+
+        def told(minutes, requests=1):
+            """What our file says of match 1 and 11 after a tick."""
+            self.assertEqual(job.run(KICK + timedelta(minutes=minutes), routes), 0, job.log)
+            self.assertIn(BEFORE_DATE, job.client.urls[-1])
+            self.assertEqual(len(job.client.urls), requests)
+            self.assertNotIn("unknown", job.log)
+            return [(m["status"], m["home_goals"], m["away_goals"], m["result"], m["official"])
+                    for m in (job.match(1), job.match(11))]
+
+        waiting = ("NS", None, None, None, False)
+        self.assertEqual(told(-1), [waiting, waiting])
+        # from the kick-off on there is a score, first of all 0-0
+        for no in range(1, 11):
+            set_score(g, no, 0, 0)
+            del g["matches"][no - 1]["results"]["halfTime"]
+        self.assertEqual(told(4), [("LIVE", 0, 0, None, False), waiting])
+        # the half-time score is soon confirmed, and it is no result
+        set_score(g, 1, 0, 1, status=HALF_TIME)["matches"][0]["results"]["halfTime"] = {
+            "outcome": "AWAY", "score": {"home": 0, "away": 1}, "gameEngineConfirmation": True}
+        self.assertEqual(told(49), [("LIVE", 0, 1, None, False), waiting])
+        set_score(g, 1, 1, 1, status=SECOND_HALF)       # and the hourly look at the open coupons
+        self.assertEqual(told(74, requests=2), [("LIVE", 1, 1, None, False), waiting])
+        # it ends without a word of the operator, who confirms the sign a while later
+        set_score(g, 1, 2, 1, confirmed=True)
+        full = g["matches"][0]["results"]["fullTime"]
+        g["matches"][0]["results"]["current"] = dict(full, gameEngineConfirmation=False)
+        full["gameEngineConfirmation"] = False
+        self.assertEqual(told(114), [("LIVE", 2, 1, None, False), waiting])
+        full["gameEngineConfirmation"] = True
+        self.assertEqual(told(119), [("FT", 2, 1, "1", True), waiting])
+        # with the last sign the coupon is not finished yet, so its figures are not the prizes
+        for no in range(2, 13):
+            set_score(g, no, 1, 0, confirmed=True)
+        self.assertEqual(told(270, requests=2), [("FT", 2, 1, "1", True), ("FT", 1, 0, "1", True)])
+        self.assertNotIn("prizes", job.round(name="results"))
+        g["status"] = "DONE"
+        told(330, requests=2)
+        self.assertEqual(job.round(name="results")["prizes"][1],
+                         {"correct": 11, "winners": 40, "amount": 7185})
+        job.run(KICK + timedelta(minutes=335), routes)
+        self.assertEqual(job.client.urls, [])           # nothing is missing now
 
 
 if __name__ == "__main__":

@@ -5,10 +5,11 @@ Two addresses, never the one for buying:
 - resulted-and-closest-before-date?date=D: the coupon whose sale stop is the
   nearest one before D, with its results.
 
-Which of the two carries a coupon while it is played has never been observed,
-so both are read with the same code and may say nothing. A sign is final when
-results.fullTime has gameEngineConfirmation true; the operator's own page goes
-by the same flag, also for a match that was withdrawn and drawn by lot.
+While a coupon is played the second one carries it; live-info drops it after the
+sale stop and lists the next coupon of that day (seen on 30 December 2026). That is
+one evening, so both are read with the same code and may say nothing. A sign is
+final when results.fullTime has gameEngineConfirmation true; the operator's own page
+goes by the same flag, also for a match that was withdrawn and drawn by lot.
 """
 
 import json
@@ -28,7 +29,9 @@ GAME_IDS = {8: "saturday", 9: "sunday", 10: "midweek"}
 TITLES = {"midweek": "Midtukekupongen", "saturday": "Lørdagskupongen",
           "sunday": "Søndagskupongen", None: "Tipping"}
 SIGNS = {"HOME": "1", "DRAW": "X", "AWAY": "2"}
-NOT_STARTED, ENDED = 0, 100         # the only status ids seen so far
+# the status ids seen so far; a match with any other one is told in the log
+NOT_STARTED, FIRST_HALF, HALF_TIME, SECOND_HALF, ENDED = 0, 6, 31, 7, 100
+KNOWN = (NOT_STARTED, FIRST_HALF, HALF_TIME, SECOND_HALF, ENDED)
 SAMPLES = 2                         # matches of an answer whose raw values are logged
 MATCHES = model.GAMES["no"]["tipping"][0]
 UNUSABLE = (ValueError, TypeError, AttributeError, KeyError, OverflowError)
@@ -114,8 +117,8 @@ def _status_name(status):
 def _sample(match, report, where):
     """Two log lines with what the source says of a match in a state never seen before.
 
-    Play has not been observed yet, so the log has to show the values the reader is
-    built on.
+    Extra time, a stopped match or one that was moved: nobody knows yet how the source
+    tells of them, so the log has to show the values a reader can be built on.
     """
     results = _dict(match.get("results"))
     for name, value in (("status", match.get("status")),
@@ -143,7 +146,7 @@ def observe_match(match, now, report, where):
     full, current = _dict(results.get("fullTime")), _dict(results.get("current"))
     status = _dict(match.get("status"))
     code = status.get("gameEngineId")
-    if code not in (NOT_STARTED, ENDED):
+    if code not in KNOWN:
         report.info("%s: unknown status %s" % (where, _status_name(status)))
     withdrawn, goals = _withdrawn(match), _score(full)
     seen = {"status": "NS", "home_goals": None, "away_goals": None, "result": None,
@@ -206,7 +209,7 @@ def parse_results(game, now, report):
         where = "coupon %d match %d" % (rid, no)
         try:
             if (samples < SAMPLES
-                    and _dict(m.get("status")).get("gameEngineId") not in (NOT_STARTED, ENDED)):
+                    and _dict(m.get("status")).get("gameEngineId") not in KNOWN):
                 samples += 1
                 _sample(m, report, where)
             seen = observe_match(m, now, report, where)

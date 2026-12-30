@@ -280,7 +280,7 @@ all requests of a run together, size cap.
 
 | What | URL under `https://api.norsk-tipping.no/PoolGamesSportInfo/v1/api/tipping` | Used for |
 |---|---|---|
-| Open coupons | `/live-info` | `gameDays[]`: `dayType`, `game`. One coupon each for midweek, Saturday, Sunday. |
+| Open coupons | `/live-info` | `gameDays[]`: `dayType`, `game`. One coupon each for midweek, Saturday, Sunday; a coupon that is closed makes room for the next one of its day. |
 | One coupon with results | `/game/resulted-and-closest-before-date?date=<UTC>` | The coupon whose sale stop is the nearest one strictly before the date; asked with our sale stop + 1 s and used only when the id is ours. |
 
 The site's buying interface (`PoolGamesSportBet`) is never called. The two
@@ -297,15 +297,26 @@ or moved: `postponed` until the operator confirms the sign drawn by lot),
 `status.gameEngineId`, `results.current`/`fullTime`. The half-time game is never read
 into the files.
 
-**Never observed** (read from the operator's page code or unknown), so check it on a
-match day:
+**Seen on a match day** (the midweek coupon of 30 December 2026, followed from its sale
+stop on):
 
-* which of the two addresses carries a coupon between sale stop and `DONE` (the
-  code works with either, both or none);
-* the status ids of a match in play, at half time or postponed (seen: 0 not started,
-  100 ended; any other is written in the log, with the raw values of the first two such
-  matches, and the last known value stays);
-* a running score, and how long it takes to appear;
+* The results address carries the coupon while it is played, with `status` `OPENED`.
+  `live-info` dropped it at the sale stop and listed the next coupon of that day within the
+  hour. The code still works with either of the two, both or none.
+* `status.gameEngineId` of a match: 0 not started, 6 first half, 31 half-time break,
+  7 second half, 100 ended.
+* `results` is empty before the kick-off. From the kick-off on `results.current` has the
+  score, first of all 0-0. `results.halfTime` is confirmed during the break and never read.
+  `results.fullTime` comes with the end, at first without the confirmation, which follows
+  within minutes.
+* `prizes.fullTime` has figures long before the end: the winners as if the scores of the
+  moment were final. They are read only with `DONE`.
+
+**Never observed** (read from the operator's page code or unknown):
+
+* extra time, a stopped match or one that was moved: a status id other than the five above
+  is written in the log, with the raw values of the first two such matches. A score that
+  comes with it counts as the running one; without a score the last known value stays;
 * a match drawn by lot (`withdraws` was false in every sample);
 * coupon status values other than `OPENED` and `DONE`.
 
@@ -320,10 +331,10 @@ percentages are the operator's own content, and Norwegian law protects databases
 Norway off (below). No bookmaker name appears in the files.
 
 **Rate.** `live-info` once an hour (about 24 a day), every 15 minutes in the 3 hours
-before a sale stop, and on each tick while a match is played; the results address
-only for a coupon in play or waiting for its final result. At most 3 requests per
-run. Worked out for a normal week (three coupons, a tick every 5 minutes during
-matches): about 25 requests on a day without matches, 65 to 150 on a match day.
+before a sale stop, and on each tick while it still lists a coupon that is played; the
+results address only for a coupon in play or waiting for its final result. At most 3
+requests per run. Worked out for a normal week (three coupons, a tick every 5 minutes
+during matches): about 25 requests on a day without matches, 65 to 150 on a match day.
 
 **Switch off:** `nordic/config.json`, `"no": {"data": "off", ...}`, commit; from the next
 run on there is no request. The steps in the GitHub web page are in `README.md`

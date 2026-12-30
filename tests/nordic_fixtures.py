@@ -4,6 +4,7 @@ All numbers are made up. Club names are real clubs, the pairings are not.
 """
 
 import contextlib
+import copy
 import io
 import json
 import os
@@ -24,6 +25,20 @@ CLUBS = ["Arsenal", "Brentford", "Chelsea", "Everton", "Fulham", "Leeds", "Burnl
 SALE_STOP = datetime(2027, 3, 6, 14, 55, tzinfo=UTC)          # a Saturday, 15:55 in Oslo
 KICK = datetime(2027, 3, 6, 15, 0, tzinfo=UTC)                # matches 1 to 10
 LATE = datetime(2027, 3, 6, 17, 30, tzinfo=UTC)               # matches 11 and 12
+
+
+def _status(code, value, text, short=None):
+    words = {"mainText": text, "shortText": short} if short else {"mainText": text}
+    return {"gameEngineId": code, "value": value, "description": words}
+
+
+# how the Norwegian source tells the state of a match (the texts as seen on 30 December 2026)
+NOT_STARTED = _status(0, "NOT_STARTED", "Ikke startet")
+FIRST_HALF = _status(6, "FIRST_HALF", "1. omgang pågår", "1. omg")
+HALF_TIME = _status(31, "HALFTIME", "Pause")
+SECOND_HALF = _status(7, "SECOND_HALF", "2. omgang pågår", "2. omg")
+ENDED = _status(100, "ENDED", "Slutt", "Slutt")
+UNKNOWN = _status(77, "SOMETHING", "En ukjent tekst")       # invented
 
 
 def z(dt):
@@ -50,8 +65,7 @@ def game(rid=70001, day="SATURDAY", sale_stop=SALE_STOP, kickoffs=None, status="
             "withdraws": {"fullTime": False, "halfTime": False},
             "results": {},
             "date": local(kick),
-            "status": {"gameEngineId": 0, "value": "NOT_STARTED",
-                       "description": {"mainText": "Ikke startet"}},
+            "status": copy.deepcopy(NOT_STARTED),
         })
     pct = [{"home": 45, "draw": 27, "away": 28} for _ in kickoffs]
     expert = [{"home": 40, "draw": 28, "away": 32} for _ in kickoffs]
@@ -92,13 +106,7 @@ def set_score(g, no, home, away, confirmed=False, outcome=None, status=None):
     m["results"] = {"halfTime": {"outcome": "DRAW", "score": {"home": 7, "away": 7},
                                  "gameEngineConfirmation": True}}
     m["results"]["fullTime" if confirmed else "current"] = score
-    if status:
-        m["status"] = status
-    else:
-        m["status"] = ({"gameEngineId": 100, "value": "ENDED", "description": {"mainText": "Slutt"}}
-                       if confirmed else
-                       {"gameEngineId": 31, "value": "SOMETHING",
-                        "description": {"mainText": "En ukjent tekst"}})
+    m["status"] = copy.deepcopy(status or (ENDED if confirmed else FIRST_HALF))
     return g
 
 
