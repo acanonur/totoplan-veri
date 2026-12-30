@@ -434,7 +434,7 @@
      "title": "Midtukekupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 2150490,
+     "turnover": 2193754,
      "week": 53
     },
     "69605": {
@@ -863,7 +863,7 @@
      "title": "Lørdagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 462521,
+     "turnover": 463603,
      "week": 53
     },
     "69606": {
@@ -1292,13 +1292,13 @@
      "title": "Søndagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 206073,
+     "turnover": 206243,
      "week": 53
     }
    },
-   "tried_at": "2026-12-30T17:46:10Z",
+   "tried_at": "2026-12-30T18:01:13Z",
    "typed": [],
-   "written_at": "2026-12-30T17:46:10Z"
+   "written_at": "2026-12-30T18:01:13Z"
   }
  },
  "version": 1
