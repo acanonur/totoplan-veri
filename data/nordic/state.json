@@ -432,8 +432,8 @@
      "row_price": 1,
      "source": "norsk_tipping",
      "title": "Midtukekupongen",
-     "told_at": "2026-12-30T20:21:10Z",
-     "tried_at": "2026-12-30T20:21:10Z",
+     "told_at": "2026-12-30T20:26:09Z",
+     "tried_at": "2026-12-30T20:26:09Z",
      "turnover": 2489333,
      "week": 53
     },
@@ -863,7 +863,7 @@
      "title": "Lørdagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 470235,
+     "turnover": 477076,
      "week": 53
     },
     "69606": {
@@ -1292,13 +1292,440 @@
      "title": "Søndagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 208166,
+     "turnover": 209558,
      "week": 53
+    },
+    "69616": {
+     "cancelled": false,
+     "carryover": null,
+     "closes_at": "2027-01-05T19:25:00Z",
+     "game": "tipping",
+     "kind": "midweek",
+     "listed": true,
+     "matches": [
+      {
+       "away": "Liverpool",
+       "away_short": null,
+       "cancelled": false,
+       "expert_pct": [
+        30,
+        21,
+        49
+       ],
+       "home": "Sunderland",
+       "home_short": null,
+       "kickoff": "2027-01-05T20:15:00Z",
+       "league": "ENG Premier League",
+       "no": 1,
+       "play_pct": [
+        25,
+        21,
+        54
+       ],
+       "prob": null,
+       "prob_src": null
+      },
+      {
+       "away": "Brentford FC",
+       "away_short": null,
+       "cancelled": false,
+       "expert_pct": [
+        74,
+        15,
+        11
+       ],
+       "home": "Arsenal",
+       "home_short": null,
+       "kickoff": "2027-01-05T19:30:00Z",
+       "league": "ENG Premier League",
+       "no": 2,
+       "play_pct": [
+        60,
+        14,
+        26
+       ],
+       "prob": null,
+       "prob_src": null
+      },
+      {
+       "away": "Bournemouth",
+       "away_short": null,
+       "cancelled": false,
+       "expert_pct": [
+        51,
+        25,
+        24
+       ],
+       "home": "Brighton",
+       "home_short": null,
+       "kickoff": "2027-01-05T19:30:00Z",
+       "league": "ENG Premier League",
+       "no": 3,
+       "play_pct": [
+        54,
+        16,
+        30
+       ],
+       "prob": null,
+       "prob_src": null
+      },
+      {
+       "away": "Aston Villa",
+       "away_short": null,
+       "cancelled": false,
+       "expert_pct": [
+        33,
+        30,
+        37
+       ],
+       "home": "Everton",
+       "home_short": null,
+       "kickoff": "2027-01-05T19:30:00Z",
+       "league": "ENG Premier League",
+       "no": 4,
+       "play_pct": [
+        31,
+        25,
+        44
+       ],
+       "prob": null,
+       "prob_src": null
+      },
+      {
+       "away": "Hull",
+       "away_short": null,
+       "cancelled": false,
+       "expert_pct": [
+        47,
+        27,
+        26
+       ],
+       "home": "Nottingham F",
+       "home_short": null,
+       "kickoff": "2027-01-05T19:30:00Z",
+       "league": "ENG Premier League",
+       "no": 5,
+       "play_pct": [
+        66,
+        20,
+        14
+       ],
+       "prob": null,
+       "prob_src": null
+      },
+      {
+       "away": "Chelsea",
+       "away_short": null,
+       "cancelled": false,
+       "expert_pct": [
+        23,
+        25,
+        52
+       ],
+       "home": "Crystal Palace",
+       "home_short": null,
+       "kickoff": "2027-01-06T19:30:00Z",
+       "league": "ENG Premier League",
+       "no": 6,
+       "play_pct": [
+        31,
+        28,
+        41
+       ],
+       "prob": null,
+       "prob_src": null
+      },
+      {
+       "away": "Tottenham",
+       "away_short": null,
+       "cancelled": false,
+       "expert_pct": [
+        22,
+        24,
+        54
+       ],
+       "home": "Fulham",
+       "home_short": null,
+       "kickoff": "2027-01-06T19:30:00Z",
+       "league": "ENG Premier League",
+       "no": 7,
+       "play_pct": [
+        32,
+        23,
+        45
+       ],
+       "prob": null,
+       "prob_src": null
+      },
+      {
+       "away": "Coventry",
+       "away_short": null,
+       "cancelled": false,
+       "expert_pct": [
+        45,
+        28,
+        27
+       ],
+       "home": "Ipswich Town",
+       "home_short": null,
+       "kickoff": "2027-01-06T19:30:00Z",
+       "league": "ENG Premier League",
+       "no": 8,
+       "play_pct": [
+        52,
+        25,
+        23
+       ],
+       "prob": null,
+       "prob_src": null
+      },
+      {
+       "away": "Manchester City",
+       "away_short": null,
+       "cancelled": false,
+       "expert_pct": [
+        27,
+        28,
+        45
+       ],
+       "home": "Leeds",
+       "home_short": null,
+       "kickoff": "2027-01-06T20:15:00Z",
+       "league": "ENG Premier League",
+       "no": 9,
+       "play_pct": [
+        25,
+        30,
+        45
+       ],
+       "prob": null,
+       "prob_src": null
+      },
+      {
+       "away": "Fiorentina",
+       "away_short": null,
+       "cancelled": false,
+       "expert_pct": [
+        57,
+        23,
+        20
+       ],
+       "home": "Milan",
+       "home_short": null,
+       "kickoff": "2027-01-05T19:45:00Z",
+       "league": "ITA Serie A",
+       "no": 10,
+       "play_pct": [
+        63,
+        19,
+        18
+       ],
+       "prob": null,
+       "prob_src": null
+      },
+      {
+       "away": "Como",
+       "away_short": null,
+       "cancelled": false,
+       "expert_pct": [
+        26,
+        27,
+        47
+       ],
+       "home": "Atalanta",
+       "home_short": null,
+       "kickoff": "2027-01-06T17:00:00Z",
+       "league": "ITA Serie A",
+       "no": 11,
+       "play_pct": [
+        36,
+        21,
+        43
+       ],
+       "prob": null,
+       "prob_src": null
+      },
+      {
+       "away": "Inter",
+       "away_short": null,
+       "cancelled": false,
+       "expert_pct": [
+        35,
+        30,
+        35
+       ],
+       "home": "Lazio",
+       "home_short": null,
+       "kickoff": "2027-01-06T19:45:00Z",
+       "league": "ITA Serie A",
+       "no": 12,
+       "play_pct": [
+        38,
+        29,
+        33
+       ],
+       "prob": null,
+       "prob_src": null
+      }
+     ],
+     "opens_at": null,
+     "results": [
+      {
+       "away_goals": null,
+       "drawn": false,
+       "extra_time": false,
+       "home_goals": null,
+       "kickoff": "2027-01-05T20:15:00Z",
+       "no": 1,
+       "official": false,
+       "postponed": false,
+       "result": null,
+       "status": "NS"
+      },
+      {
+       "away_goals": null,
+       "drawn": false,
+       "extra_time": false,
+       "home_goals": null,
+       "kickoff": "2027-01-05T19:30:00Z",
+       "no": 2,
+       "official": false,
+       "postponed": false,
+       "result": null,
+       "status": "NS"
+      },
+      {
+       "away_goals": null,
+       "drawn": false,
+       "extra_time": false,
+       "home_goals": null,
+       "kickoff": "2027-01-05T19:30:00Z",
+       "no": 3,
+       "official": false,
+       "postponed": false,
+       "result": null,
+       "status": "NS"
+      },
+      {
+       "away_goals": null,
+       "drawn": false,
+       "extra_time": false,
+       "home_goals": null,
+       "kickoff": "2027-01-05T19:30:00Z",
+       "no": 4,
+       "official": false,
+       "postponed": false,
+       "result": null,
+       "status": "NS"
+      },
+      {
+       "away_goals": null,
+       "drawn": false,
+       "extra_time": false,
+       "home_goals": null,
+       "kickoff": "2027-01-05T19:30:00Z",
+       "no": 5,
+       "official": false,
+       "postponed": false,
+       "result": null,
+       "status": "NS"
+      },
+      {
+       "away_goals": null,
+       "drawn": false,
+       "extra_time": false,
+       "home_goals": null,
+       "kickoff": "2027-01-06T19:30:00Z",
+       "no": 6,
+       "official": false,
+       "postponed": false,
+       "result": null,
+       "status": "NS"
+      },
+      {
+       "away_goals": null,
+       "drawn": false,
+       "extra_time": false,
+       "home_goals": null,
+       "kickoff": "2027-01-06T19:30:00Z",
+       "no": 7,
+       "official": false,
+       "postponed": false,
+       "result": null,
+       "status": "NS"
+      },
+      {
+       "away_goals": null,
+       "drawn": false,
+       "extra_time": false,
+       "home_goals": null,
+       "kickoff": "2027-01-06T19:30:00Z",
+       "no": 8,
+       "official": false,
+       "postponed": false,
+       "result": null,
+       "status": "NS"
+      },
+      {
+       "away_goals": null,
+       "drawn": false,
+       "extra_time": false,
+       "home_goals": null,
+       "kickoff": "2027-01-06T20:15:00Z",
+       "no": 9,
+       "official": false,
+       "postponed": false,
+       "result": null,
+       "status": "NS"
+      },
+      {
+       "away_goals": null,
+       "drawn": false,
+       "extra_time": false,
+       "home_goals": null,
+       "kickoff": "2027-01-05T19:45:00Z",
+       "no": 10,
+       "official": false,
+       "postponed": false,
+       "result": null,
+       "status": "NS"
+      },
+      {
+       "away_goals": null,
+       "drawn": false,
+       "extra_time": false,
+       "home_goals": null,
+       "kickoff": "2027-01-06T17:00:00Z",
+       "no": 11,
+       "official": false,
+       "postponed": false,
+       "result": null,
+       "status": "NS"
+      },
+      {
+       "away_goals": null,
+       "drawn": false,
+       "extra_time": false,
+       "home_goals": null,
+       "kickoff": "2027-01-06T19:45:00Z",
+       "no": 12,
+       "official": false,
+       "postponed": false,
+       "result": null,
+       "status": "NS"
+      }
+     ],
+     "round_id": 69616,
+     "row_price": 1,
+     "source": "norsk_tipping",
+     "title": "Midtukekupongen",
+     "turnover": 3124,
+     "week": 1
     }
    },
-   "tried_at": "2026-12-30T19:26:09Z",
+   "tried_at": "2026-12-30T20:26:09Z",
    "typed": [],
-   "written_at": "2026-12-30T20:21:10Z"
+   "written_at": "2026-12-30T20:26:09Z"
   }
  },
  "version": 1
