@@ -31,8 +31,8 @@
        "league": "ENG Premier League",
        "no": 1,
        "play_pct": [
-        35,
-        30,
+        36,
+        29,
         35
        ],
        "prob": null,
@@ -97,9 +97,9 @@
        "league": "ENG Premier League",
        "no": 4,
        "play_pct": [
-        18,
+        17,
         26,
-        56
+        57
        ],
        "prob": null,
        "prob_src": null
@@ -251,9 +251,9 @@
        "league": "SKO Premiership",
        "no": 11,
        "play_pct": [
-        44,
+        43,
         30,
-        26
+        27
        ],
        "prob": null,
        "prob_src": null
@@ -273,9 +273,9 @@
        "league": "SKO Premiership",
        "no": 12,
        "play_pct": [
-        48,
+        47,
         32,
-        20
+        21
        ],
        "prob": null,
        "prob_src": null
@@ -434,7 +434,7 @@
      "title": "Midtukekupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 1954529,
+     "turnover": 1999227,
      "week": 53
     },
     "69605": {
@@ -460,9 +460,9 @@
        "league": "ENG Premier League",
        "no": 1,
        "play_pct": [
-        45,
+        44,
         24,
-        31
+        32
        ],
        "prob": null,
        "prob_src": null
@@ -863,7 +863,7 @@
      "title": "Lørdagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 456427,
+     "turnover": 458373,
      "week": 53
     },
     "69606": {
@@ -1065,9 +1065,9 @@
        "league": "ITA Serie A",
        "no": 9,
        "play_pct": [
-        62,
+        61,
         18,
-        20
+        21
        ],
        "prob": null,
        "prob_src": null
@@ -1292,13 +1292,13 @@
      "title": "Søndagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 203362,
+     "turnover": 204405,
      "week": 53
     }
    },
-   "tried_at": "2026-12-30T16:31:10Z",
+   "tried_at": "2026-12-30T16:46:06Z",
    "typed": [],
-   "written_at": "2026-12-30T16:31:10Z"
+   "written_at": "2026-12-30T16:46:06Z"
   }
  },
  "version": 1
