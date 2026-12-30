@@ -32,6 +32,7 @@ SIGNS = {"HOME": "1", "DRAW": "X", "AWAY": "2"}
 # the status ids seen so far; a match with any other one is told in the log
 NOT_STARTED, FIRST_HALF, HALF_TIME, SECOND_HALF, ENDED = 0, 6, 31, 7, 100
 KNOWN = (NOT_STARTED, FIRST_HALF, HALF_TIME, SECOND_HALF, ENDED)
+COUPON_STATES = ("OPENED", "RESULTED", "DONE")      # in this order; the prizes are final when DONE
 SAMPLES = 2                         # matches of an answer whose raw values are logged
 MATCHES = model.GAMES["no"]["tipping"][0]
 UNUSABLE = (ValueError, TypeError, AttributeError, KeyError, OverflowError)
@@ -182,7 +183,9 @@ def observe_match(match, now, report, where):
 def parse_prizes(game):
     """[{correct, winners, amount}] of a finished coupon, highest first. amount None: not paid.
 
-    None while there is no winner in any class: an open coupon already has these zeros.
+    Only for a coupon that is DONE: before that the same fields hold a forecast (the operator's
+    page calls it "Premieprognose"). None while there is no winner in any class: a coupon has
+    these zeros until its first match.
     """
     groups = _dict(_dict(game.get("prizes")).get("fullTime"))
     out = []
@@ -202,7 +205,7 @@ def parse_results(game, now, report):
     if not model.is_id(rid):
         raise ValueError("no coupon id")
     status = game.get("status")
-    if status not in ("OPENED", "DONE"):
+    if status not in COUPON_STATES:
         report.info("coupon %d: unknown coupon status %r" % (rid, str(status)[:40]))
     matches, samples = {}, 0
     for no, _, m in _in_order(game):

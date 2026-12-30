@@ -61,6 +61,14 @@ class ResultsTest(unittest.TestCase):
         self.assertEqual([self.score(no) for no in (1, 2, 3)],
                          [("LIVE", 1, 0, None), ("LIVE", 2, 0, None), ("LIVE", 3, 0, None)])
 
+    def test_an_unknown_coupon_status_is_logged_and_finishes_nothing(self):
+        g = finished()
+        g["status"] = "SOMETHING"
+        self.tick(LATE_END, before=g)
+        self.assertIn("coupon 70001: unknown coupon status 'SOMETHING'", self.job.log)
+        self.assertEqual(self.score(12), ("FT", 1, 0, "1"))
+        self.assertNotIn("prizes", self.job.round(name="results"))
+
     def test_nothing_is_logged_of_the_states_that_are_known(self):
         g = set_score(game(), 1, 2, 0, confirmed=True)
         for no, status in ((2, FIRST_HALF), (3, HALF_TIME), (4, SECOND_HALF)):
@@ -393,9 +401,10 @@ class MatchDayTest(unittest.TestCase):
         self.assertEqual(told(114), [("LIVE", 2, 1, None, False), waiting])
         full["gameEngineConfirmation"] = True
         self.assertEqual(told(119), [("FT", 2, 1, "1", True), waiting])
-        # with the last sign the coupon is not finished yet, so its figures are not the prizes
+        # with the last sign the coupon is not finished yet, so its figures are still a forecast
         for no in range(2, 13):
             set_score(g, no, 1, 0, confirmed=True)
+        g["status"] = "RESULTED"
         self.assertEqual(told(270, requests=2), [("FT", 2, 1, "1", True), ("FT", 1, 0, "1", True)])
         self.assertNotIn("prizes", job.round(name="results"))
         g["status"] = "DONE"

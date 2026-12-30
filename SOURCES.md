@@ -289,7 +289,7 @@ offered API and can change without notice.
 
 Fields read from `game`: `gameEngineBetObjectId` (round id),
 `gameEngineFullTimeGameId` (8 Saturday, 9 Sunday, 10 midweek), `status` (`OPENED`,
-`DONE`), `sales.fullTime.saleStopDate` and `saleAmount`,
+`RESULTED`, `DONE`), `sales.fullTime.saleStopDate` and `saleAmount`,
 `tips.fullTime.peoples`/`expert` (per cent, in the order of `matches` in the answer),
 `prizes.fullTime` (only when `DONE`), and per match `gameEngineSortingNumber`,
 `teams.*.webName`, `arrangement.name`, `date`, `withdraws.fullTime` (cancelled, stopped
@@ -298,11 +298,13 @@ or moved: `postponed` until the operator confirms the sign drawn by lot),
 into the files.
 
 **Seen on a match day** (the midweek coupon of 30 December 2026, followed from its sale
-stop on):
+stop to its prizes):
 
-* The results address carries the coupon while it is played, with `status` `OPENED`.
-  `live-info` dropped it at the sale stop and listed the next coupon of that day within the
-  hour. The code still works with either of the two, both or none.
+* The results address carries the coupon while it is played. `live-info` dropped it at the
+  sale stop and listed the next coupon of that day within the hour. The code still works
+  with either of the two, both or none.
+* `status` of the coupon: `OPENED` while it is played, `RESULTED` when the last sign is
+  confirmed, `DONE` a few minutes later.
 * `status.gameEngineId` of a match: 0 not started, 6 first half, 31 half-time break,
   7 second half, 100 ended.
 * `results` is empty before the kick-off. From the kick-off on `results.current` has the
@@ -310,7 +312,8 @@ stop on):
   `results.fullTime` comes with the end, at first without the confirmation, which follows
   within minutes.
 * `prizes.fullTime` has figures long before the end: the winners as if the scores of the
-  moment were final. They are read only with `DONE`.
+  moment were final. The operator's page calls them a forecast ("Premieprognose") until
+  the coupon is `DONE`, and only then are they read.
 
 **Never observed** (read from the operator's page code or unknown):
 
@@ -318,7 +321,8 @@ stop on):
   is written in the log, with the raw values of the first two such matches. A score that
   comes with it counts as the running one; without a score the last known value stays;
 * a match drawn by lot (`withdraws` was false in every sample);
-* coupon status values other than `OPENED` and `DONE`.
+* coupon status values other than those three: written in the log, and the coupon does not
+  count as finished.
 
 **Terms, as found.** The customer terms and game rules
 (`norsk-tipping.no/bli-kunde/no/kundevilkaar-og-spilleregler`) have no clause on
@@ -334,7 +338,8 @@ Norway off (below). No bookmaker name appears in the files.
 before a sale stop, and on each tick while it still lists a coupon that is played; the
 results address only for a coupon in play or waiting for its final result. At most 3
 requests per run. Worked out for a normal week (three coupons, a tick every 5 minutes
-during matches): about 25 requests on a day without matches, 65 to 150 on a match day.
+during matches): about 25 requests on a day without matches, 65 to 150 on a match day
+(30 December 2026, one coupon in the evening: about 70).
 
 **Switch off:** `nordic/config.json`, `"no": {"data": "off", ...}`, commit; from the next
 run on there is no request. The steps in the GitHub web page are in `README.md`
