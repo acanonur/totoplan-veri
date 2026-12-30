@@ -308,64 +308,64 @@
        "status": "NS"
       },
       {
-       "away_goals": null,
+       "away_goals": 0,
        "drawn": false,
        "extra_time": false,
-       "home_goals": null,
+       "home_goals": 0,
        "kickoff": "2026-12-30T19:30:00Z",
        "no": 3,
        "official": false,
        "postponed": false,
        "result": null,
-       "status": "NS"
+       "status": "LIVE"
       },
       {
-       "away_goals": null,
+       "away_goals": 1,
        "drawn": false,
        "extra_time": false,
-       "home_goals": null,
+       "home_goals": 0,
        "kickoff": "2026-12-30T19:30:00Z",
        "no": 4,
        "official": false,
        "postponed": false,
        "result": null,
-       "status": "NS"
+       "status": "LIVE"
       },
       {
-       "away_goals": null,
+       "away_goals": 0,
        "drawn": false,
        "extra_time": false,
-       "home_goals": null,
+       "home_goals": 0,
        "kickoff": "2026-12-30T19:30:00Z",
        "no": 5,
        "official": false,
        "postponed": false,
        "result": null,
-       "status": "NS"
+       "status": "LIVE"
       },
       {
-       "away_goals": null,
+       "away_goals": 0,
        "drawn": false,
        "extra_time": false,
-       "home_goals": null,
+       "home_goals": 0,
        "kickoff": "2026-12-30T19:30:00Z",
        "no": 6,
        "official": false,
        "postponed": false,
        "result": null,
-       "status": "NS"
+       "status": "LIVE"
       },
       {
-       "away_goals": null,
+       "away_goals": 0,
        "drawn": false,
        "extra_time": false,
-       "home_goals": null,
+       "home_goals": 1,
        "kickoff": "2026-12-30T19:30:00Z",
        "no": 7,
        "official": false,
        "postponed": false,
        "result": null,
-       "status": "NS"
+       "status": "LIVE"
       },
       {
        "away_goals": null,
@@ -432,8 +432,8 @@
      "row_price": 1,
      "source": "norsk_tipping",
      "title": "Midtukekupongen",
-     "told_at": null,
-     "tried_at": "2026-12-30T19:31:10Z",
+     "told_at": "2026-12-30T19:36:14Z",
+     "tried_at": "2026-12-30T19:36:14Z",
      "turnover": 2489333,
      "week": 53
     },
@@ -1298,7 +1298,7 @@
    },
    "tried_at": "2026-12-30T19:26:09Z",
    "typed": [],
-   "written_at": "2026-12-30T19:26:09Z"
+   "written_at": "2026-12-30T19:36:14Z"
   }
  },
  "version": 1
