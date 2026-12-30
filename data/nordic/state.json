@@ -31,8 +31,8 @@
        "league": "ENG Premier League",
        "no": 1,
        "play_pct": [
-        34,
-        30,
+        35,
+        29,
         36
        ],
        "prob": null,
@@ -163,8 +163,8 @@
        "league": "ENG Premier League",
        "no": 7,
        "play_pct": [
-        69,
-        19,
+        70,
+        18,
         12
        ],
        "prob": null,
@@ -251,9 +251,9 @@
        "league": "SKO Premiership",
        "no": 11,
        "play_pct": [
-        45,
+        44,
         30,
-        25
+        26
        ],
        "prob": null,
        "prob_src": null
@@ -434,7 +434,7 @@
      "title": "Midtukekupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 1225183,
+     "turnover": 1332887,
      "week": 53
     },
     "69605": {
@@ -482,9 +482,9 @@
        "league": "ENG Premier League",
        "no": 2,
        "play_pct": [
-        62,
+        63,
         18,
-        20
+        19
        ],
        "prob": null,
        "prob_src": null
@@ -570,9 +570,9 @@
        "league": "ENG Premier League",
        "no": 6,
        "play_pct": [
-        43,
+        42,
         27,
-        30
+        31
        ],
        "prob": null,
        "prob_src": null
@@ -863,7 +863,7 @@
      "title": "Lørdagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 408372,
+     "turnover": 421154,
      "week": 53
     },
     "69606": {
@@ -1065,8 +1065,8 @@
        "league": "ITA Serie A",
        "no": 9,
        "play_pct": [
-        60,
-        19,
+        61,
+        18,
         21
        ],
        "prob": null,
@@ -1131,8 +1131,8 @@
        "league": "FRA Ligue 1",
        "no": 12,
        "play_pct": [
-        31,
-        26,
+        30,
+        27,
         43
        ],
        "prob": null,
@@ -1292,13 +1292,13 @@
      "title": "Søndagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 181605,
+     "turnover": 187552,
      "week": 53
     }
    },
-   "tried_at": "2026-12-30T11:01:39Z",
+   "tried_at": "2026-12-30T12:01:12Z",
    "typed": [],
-   "written_at": "2026-12-30T11:01:39Z"
+   "written_at": "2026-12-30T12:01:12Z"
   }
  },
  "version": 1
