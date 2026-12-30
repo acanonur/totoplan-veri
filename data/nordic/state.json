@@ -359,7 +359,7 @@
        "away_goals": 0,
        "drawn": false,
        "extra_time": false,
-       "home_goals": 1,
+       "home_goals": 2,
        "kickoff": "2026-12-30T19:30:00Z",
        "no": 7,
        "official": false,
@@ -432,8 +432,8 @@
      "row_price": 1,
      "source": "norsk_tipping",
      "title": "Midtukekupongen",
-     "told_at": "2026-12-30T20:56:09Z",
-     "tried_at": "2026-12-30T20:56:09Z",
+     "told_at": "2026-12-30T21:01:15Z",
+     "tried_at": "2026-12-30T21:01:15Z",
      "turnover": 2489333,
      "week": 53
     },
@@ -1727,7 +1727,7 @@
    },
    "tried_at": "2026-12-30T20:26:09Z",
    "typed": [],
-   "written_at": "2026-12-30T20:56:09Z"
+   "written_at": "2026-12-30T21:01:15Z"
   }
  },
  "version": 1
