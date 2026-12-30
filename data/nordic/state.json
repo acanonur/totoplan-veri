@@ -434,7 +434,7 @@
      "title": "Midtukekupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 1047099,
+     "turnover": 1123928,
      "week": 53
     },
     "69605": {
@@ -570,9 +570,9 @@
        "league": "ENG Premier League",
        "no": 6,
        "play_pct": [
-        42,
+        43,
         27,
-        31
+        30
        ],
        "prob": null,
        "prob_src": null
@@ -658,8 +658,8 @@
        "league": "ENG League 2",
        "no": 10,
        "play_pct": [
-        48,
-        25,
+        47,
+        26,
         27
        ],
        "prob": null,
@@ -863,7 +863,7 @@
      "title": "Lørdagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 387406,
+     "turnover": 396802,
      "week": 53
     },
     "69606": {
@@ -955,9 +955,9 @@
        "league": "SPA LaLiga",
        "no": 4,
        "play_pct": [
-        33,
+        32,
         25,
-        42
+        43
        ],
        "prob": null,
        "prob_src": null
@@ -999,9 +999,9 @@
        "league": "SPA LaLiga",
        "no": 6,
        "play_pct": [
-        64,
+        65,
         17,
-        19
+        18
        ],
        "prob": null,
        "prob_src": null
@@ -1043,9 +1043,9 @@
        "league": "ITA Serie A",
        "no": 8,
        "play_pct": [
-        30,
+        29,
         25,
-        45
+        46
        ],
        "prob": null,
        "prob_src": null
@@ -1065,8 +1065,8 @@
        "league": "ITA Serie A",
        "no": 9,
        "play_pct": [
-        59,
-        19,
+        60,
+        18,
         22
        ],
        "prob": null,
@@ -1087,9 +1087,9 @@
        "league": "ITA Serie A",
        "no": 10,
        "play_pct": [
-        37,
+        36,
         26,
-        37
+        38
        ],
        "prob": null,
        "prob_src": null
@@ -1110,8 +1110,8 @@
        "no": 11,
        "play_pct": [
         26,
-        22,
-        52
+        21,
+        53
        ],
        "prob": null,
        "prob_src": null
@@ -1131,9 +1131,9 @@
        "league": "FRA Ligue 1",
        "no": 12,
        "play_pct": [
-        32,
+        31,
         26,
-        42
+        43
        ],
        "prob": null,
        "prob_src": null
@@ -1292,13 +1292,13 @@
      "title": "Søndagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 170094,
+     "turnover": 175336,
      "week": 53
     }
    },
-   "tried_at": "2026-12-30T09:01:23Z",
+   "tried_at": "2026-12-30T10:01:13Z",
    "typed": [],
-   "written_at": "2026-12-30T09:01:23Z"
+   "written_at": "2026-12-30T10:01:13Z"
   }
  },
  "version": 1
