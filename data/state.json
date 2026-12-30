@@ -1,12 +1,13 @@
 {
  "closes": [
-  "2026-12-29T19:25:00Z"
+  "2026-12-29T19:25:00Z",
+  "2027-01-01T19:55:00Z"
  ],
- "content_hash": "b53bb07ed59b321b93d9e9163f94e11de7e3740dcb5657c45c51ef8674d1f294",
- "last_deploy_at": "2026-12-30T07:01:09Z",
+ "content_hash": "d094e9c755cbc5c57b29b421f33663b5b462cc8103c7dab9e958dc0bdd4ff260",
+ "last_deploy_at": "2026-12-30T11:01:29Z",
  "last_odds_at": "2026-12-29T18:31:16Z",
- "last_odds_try_at": "2026-12-29T18:31:16Z",
- "last_publish_at": "2026-12-30T09:01:20Z",
+ "last_odds_try_at": "2026-12-30T11:01:29Z",
+ "last_publish_at": "2026-12-30T11:01:29Z",
  "offset": {
   "2026/2027": 352
  },
@@ -1679,6 +1680,458 @@
     }
    },
    "round_id": 1553
+  },
+  "378": {
+   "bulletin": {
+    "carryover_try": null,
+    "closes_at": "2027-01-01T19:55:00Z",
+    "estimated_turnover_try": 133900000,
+    "id": "sportoto-378",
+    "is_default": true,
+    "matches": [
+     {
+      "away": "Tümosan Konyaspor",
+      "away_short": "Konyaspor",
+      "cancelled": false,
+      "home": "Galatasaray",
+      "home_short": "Galatasaray",
+      "kickoff": "2027-01-04T17:30:00Z",
+      "league": null,
+      "no": 1,
+      "play_pct": [
+       86.9,
+       8.5,
+       4.6
+      ],
+      "play_pct_sources": 3,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Everton",
+      "away_short": "Everton",
+      "cancelled": false,
+      "home": "Leeds United",
+      "home_short": "Leeds United",
+      "kickoff": "2027-01-01T20:00:00Z",
+      "league": "Premier League",
+      "no": 2,
+      "play_pct": [
+       67.3,
+       21.6,
+       11.1
+      ],
+      "play_pct_sources": 3,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Manchester United",
+      "away_short": "Man. United",
+      "cancelled": false,
+      "home": "Brighton",
+      "home_short": "Brighton",
+      "kickoff": "2027-01-02T12:30:00Z",
+      "league": "Premier League",
+      "no": 3,
+      "play_pct": [
+       51.5,
+       26.7,
+       21.8
+      ],
+      "play_pct_sources": 3,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Crystal Palace",
+      "away_short": "Crystal Palace",
+      "cancelled": false,
+      "home": "Brentford",
+      "home_short": "Brentford",
+      "kickoff": "2027-01-02T15:00:00Z",
+      "league": "Premier League",
+      "no": 4,
+      "play_pct": [
+       57.6,
+       27.1,
+       15.2
+      ],
+      "play_pct_sources": 3,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Hull City",
+      "away_short": "Hull City",
+      "cancelled": false,
+      "home": "Sunderland",
+      "home_short": "Sunderland",
+      "kickoff": "2027-01-02T15:00:00Z",
+      "league": "Premier League",
+      "no": 5,
+      "play_pct": [
+       54.1,
+       26.1,
+       19.9
+      ],
+      "play_pct_sources": 3,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Newcastle United",
+      "away_short": "Newcastle",
+      "cancelled": false,
+      "home": "Chelsea",
+      "home_short": "Chelsea",
+      "kickoff": "2027-01-03T14:00:00Z",
+      "league": "Premier League",
+      "no": 6,
+      "play_pct": [
+       68.0,
+       19.6,
+       12.4
+      ],
+      "play_pct_sources": 3,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Tottenham",
+      "away_short": "Tottenham",
+      "cancelled": false,
+      "home": "Manchester City",
+      "home_short": "Man. City",
+      "kickoff": "2027-01-03T16:30:00Z",
+      "league": "Premier League",
+      "no": 7,
+      "play_pct": [
+       75.2,
+       16.0,
+       8.8
+      ],
+      "play_pct_sources": 3,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Osasuna",
+      "away_short": "Osasuna",
+      "cancelled": false,
+      "home": "Real Sociedad",
+      "home_short": "Real Sociedad",
+      "kickoff": "2027-01-02T17:30:00Z",
+      "league": null,
+      "no": 8,
+      "play_pct": [
+       78.6,
+       13.1,
+       8.3
+      ],
+      "play_pct_sources": 4,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Sevilla",
+      "away_short": "Sevilla",
+      "cancelled": false,
+      "home": "Villarreal",
+      "home_short": "Villarreal",
+      "kickoff": "2027-01-03T13:00:00Z",
+      "league": null,
+      "no": 9,
+      "play_pct": [
+       49.7,
+       32.5,
+       17.8
+      ],
+      "play_pct_sources": 4,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Elche",
+      "away_short": "Elche",
+      "cancelled": false,
+      "home": "Malaga CF",
+      "home_short": "Malaga CF",
+      "kickoff": "2027-01-03T17:30:00Z",
+      "league": null,
+      "no": 10,
+      "play_pct": [
+       33.5,
+       41.8,
+       24.7
+      ],
+      "play_pct_sources": 4,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Athletic Bilbao",
+      "away_short": "Athletic Bilbao",
+      "cancelled": false,
+      "home": "Santander",
+      "home_short": "Santander",
+      "kickoff": "2027-01-03T17:30:00Z",
+      "league": null,
+      "no": 11,
+      "play_pct": [
+       10.9,
+       21.5,
+       67.6
+      ],
+      "play_pct_sources": 4,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Lazio",
+      "away_short": "Lazio",
+      "cancelled": false,
+      "home": "Fiorentina",
+      "home_short": "Fiorentina",
+      "kickoff": "2027-01-02T14:00:00Z",
+      "league": "Serie A",
+      "no": 12,
+      "play_pct": [
+       11.4,
+       17.4,
+       71.2
+      ],
+      "play_pct_sources": 3,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Atalanta",
+      "away_short": "Atalanta",
+      "cancelled": false,
+      "home": "Udinese",
+      "home_short": "Udinese",
+      "kickoff": "2027-01-03T14:00:00Z",
+      "league": "Serie A",
+      "no": 13,
+      "play_pct": [
+       13.0,
+       25.6,
+       61.4
+      ],
+      "play_pct_sources": 3,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Napoli",
+      "away_short": "Napoli",
+      "cancelled": false,
+      "home": "Parma",
+      "home_short": "Parma",
+      "kickoff": "2027-01-03T17:00:00Z",
+      "league": "Serie A",
+      "no": 14,
+      "play_pct": [
+       10.1,
+       17.1,
+       72.8
+      ],
+      "play_pct_sources": 3,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Juventus",
+      "away_short": "Juventus",
+      "cancelled": false,
+      "home": "Bologna",
+      "home_short": "Bologna",
+      "kickoff": "2027-01-03T19:45:00Z",
+      "league": "Serie A",
+      "no": 15,
+      "play_pct": [
+       13.0,
+       22.2,
+       64.8
+      ],
+      "play_pct_sources": 3,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     }
+    ],
+    "odds_at": null,
+    "opens_at": "2026-12-30T07:00:00Z",
+    "percentages_at": "2026-12-30T11:01:29Z",
+    "program_no": 378,
+    "season": "2026-2027",
+    "status": "open",
+    "title": "26. Oyun Programı",
+    "week": 26
+   },
+   "closes_at": "2027-01-01T19:55:00Z",
+   "ext": [
+    3464404,
+    3420677,
+    3423252,
+    3423256,
+    3423250,
+    3425882,
+    3425883,
+    3425774,
+    3425773,
+    3425771,
+    3425765,
+    3423119,
+    3425687,
+    3425686,
+    3425689
+   ],
+   "odds": {
+    "at": null,
+    "by_ext": {}
+   },
+   "pct": {
+    "at": "2026-12-30T11:01:29Z",
+    "by_ext": {
+     "3420677": [
+      [
+       67.3,
+       21.6,
+       11.1
+      ],
+      3
+     ],
+     "3423119": [
+      [
+       11.4,
+       17.4,
+       71.2
+      ],
+      3
+     ],
+     "3423250": [
+      [
+       54.1,
+       26.1,
+       19.9
+      ],
+      3
+     ],
+     "3423252": [
+      [
+       51.5,
+       26.7,
+       21.8
+      ],
+      3
+     ],
+     "3423256": [
+      [
+       57.6,
+       27.1,
+       15.2
+      ],
+      3
+     ],
+     "3425686": [
+      [
+       10.1,
+       17.1,
+       72.8
+      ],
+      3
+     ],
+     "3425687": [
+      [
+       13.0,
+       25.6,
+       61.4
+      ],
+      3
+     ],
+     "3425689": [
+      [
+       13.0,
+       22.2,
+       64.8
+      ],
+      3
+     ],
+     "3425765": [
+      [
+       10.9,
+       21.5,
+       67.6
+      ],
+      4
+     ],
+     "3425771": [
+      [
+       33.5,
+       41.8,
+       24.7
+      ],
+      4
+     ],
+     "3425773": [
+      [
+       49.7,
+       32.5,
+       17.8
+      ],
+      4
+     ],
+     "3425774": [
+      [
+       78.6,
+       13.1,
+       8.3
+      ],
+      4
+     ],
+     "3425882": [
+      [
+       68.0,
+       19.6,
+       12.4
+      ],
+      3
+     ],
+     "3425883": [
+      [
+       75.2,
+       16.0,
+       8.8
+      ],
+      3
+     ],
+     "3464404": [
+      [
+       86.9,
+       8.5,
+       4.6
+      ],
+      3
+     ]
+    }
+   },
+   "round_id": 1554
   }
  },
  "results": {
