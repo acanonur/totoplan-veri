@@ -544,8 +544,8 @@
        "league": "ENG Premier League",
        "no": 4,
        "play_pct": [
-        56,
-        23,
+        57,
+        22,
         21
        ],
        "prob": null,
@@ -881,7 +881,7 @@
      "title": "Lørdagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 547468,
+     "turnover": 557751,
      "week": 53
     },
     "69606": {
@@ -1017,8 +1017,8 @@
        "league": "SPA LaLiga",
        "no": 6,
        "play_pct": [
-        69,
-        15,
+        70,
+        14,
         16
        ],
        "prob": null,
@@ -1310,7 +1310,7 @@
      "title": "Søndagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 227420,
+     "turnover": 230407,
      "week": 53
     },
     "69616": {
@@ -1359,8 +1359,8 @@
        "no": 2,
        "play_pct": [
         67,
-        16,
-        17
+        17,
+        16
        ],
        "prob": null,
        "prob_src": null
@@ -1380,9 +1380,9 @@
        "league": "ENG Premier League",
        "no": 3,
        "play_pct": [
-        69,
-        15,
-        16
+        67,
+        16,
+        17
        ],
        "prob": null,
        "prob_src": null
@@ -1403,8 +1403,8 @@
        "no": 4,
        "play_pct": [
         29,
-        26,
-        45
+        27,
+        44
        ],
        "prob": null,
        "prob_src": null
@@ -1424,9 +1424,9 @@
        "league": "ENG Premier League",
        "no": 5,
        "play_pct": [
-        66,
-        17,
-        17
+        63,
+        19,
+        18
        ],
        "prob": null,
        "prob_src": null
@@ -1468,9 +1468,9 @@
        "league": "ENG Premier League",
        "no": 7,
        "play_pct": [
-        29,
-        26,
-        45
+        28,
+        25,
+        47
        ],
        "prob": null,
        "prob_src": null
@@ -1490,8 +1490,8 @@
        "league": "ENG Premier League",
        "no": 8,
        "play_pct": [
-        50,
-        26,
+        49,
+        27,
         24
        ],
        "prob": null,
@@ -1512,9 +1512,9 @@
        "league": "ENG Premier League",
        "no": 9,
        "play_pct": [
-        27,
+        25,
         22,
-        51
+        53
        ],
        "prob": null,
        "prob_src": null
@@ -1534,9 +1534,9 @@
        "league": "ITA Serie A",
        "no": 10,
        "play_pct": [
-        68,
+        69,
         16,
-        16
+        15
        ],
        "prob": null,
        "prob_src": null
@@ -1556,9 +1556,9 @@
        "league": "ITA Serie A",
        "no": 11,
        "play_pct": [
-        36,
-        22,
-        42
+        35,
+        21,
+        44
        ],
        "prob": null,
        "prob_src": null
@@ -1579,8 +1579,8 @@
        "no": 12,
        "play_pct": [
         43,
-        25,
-        32
+        26,
+        31
        ],
        "prob": null,
        "prob_src": null
@@ -1739,13 +1739,13 @@
      "title": "Midtukekupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 13428,
+     "turnover": 15039,
      "week": 1
     }
    },
-   "tried_at": "2026-12-31T07:01:19Z",
+   "tried_at": "2026-12-31T08:01:18Z",
    "typed": [],
-   "written_at": "2026-12-31T07:01:19Z"
+   "written_at": "2026-12-31T08:01:18Z"
   }
  },
  "version": 1
