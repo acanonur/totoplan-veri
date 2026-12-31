@@ -500,9 +500,9 @@
        "league": "ENG Premier League",
        "no": 2,
        "play_pct": [
-        66,
+        67,
         16,
-        18
+        17
        ],
        "prob": null,
        "prob_src": null
@@ -566,8 +566,8 @@
        "league": "ENG Premier League",
        "no": 5,
        "play_pct": [
-        49,
-        27,
+        50,
+        26,
         24
        ],
        "prob": null,
@@ -610,8 +610,8 @@
        "league": "ENG League 1",
        "no": 7,
        "play_pct": [
-        62,
-        18,
+        63,
+        17,
         20
        ],
        "prob": null,
@@ -654,8 +654,8 @@
        "league": "ENG League 1",
        "no": 9,
        "play_pct": [
-        53,
-        23,
+        54,
+        22,
         24
        ],
        "prob": null,
@@ -881,7 +881,7 @@
      "title": "Lørdagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 518092,
+     "turnover": 530227,
      "week": 53
     },
     "69606": {
@@ -1105,8 +1105,8 @@
        "league": "ITA Serie A",
        "no": 10,
        "play_pct": [
-        35,
-        26,
+        34,
+        27,
         39
        ],
        "prob": null,
@@ -1127,9 +1127,9 @@
        "league": "FRA Ligue 1",
        "no": 11,
        "play_pct": [
-        24,
+        23,
         20,
-        56
+        57
        ],
        "prob": null,
        "prob_src": null
@@ -1310,7 +1310,7 @@
      "title": "Søndagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 221599,
+     "turnover": 223763,
      "week": 53
     },
     "69616": {
@@ -1337,8 +1337,8 @@
        "no": 1,
        "play_pct": [
         20,
-        15,
-        65
+        16,
+        64
        ],
        "prob": null,
        "prob_src": null
@@ -1358,9 +1358,9 @@
        "league": "ENG Premier League",
        "no": 2,
        "play_pct": [
-        67,
+        68,
         16,
-        17
+        16
        ],
        "prob": null,
        "prob_src": null
@@ -1380,9 +1380,9 @@
        "league": "ENG Premier League",
        "no": 3,
        "play_pct": [
-        73,
-        13,
-        14
+        71,
+        14,
+        15
        ],
        "prob": null,
        "prob_src": null
@@ -1403,8 +1403,8 @@
        "no": 4,
        "play_pct": [
         28,
-        25,
-        47
+        26,
+        46
        ],
        "prob": null,
        "prob_src": null
@@ -1424,9 +1424,9 @@
        "league": "ENG Premier League",
        "no": 5,
        "play_pct": [
-        65,
+        66,
         17,
-        18
+        17
        ],
        "prob": null,
        "prob_src": null
@@ -1468,9 +1468,9 @@
        "league": "ENG Premier League",
        "no": 7,
        "play_pct": [
-        30,
+        29,
         25,
-        45
+        46
        ],
        "prob": null,
        "prob_src": null
@@ -1491,8 +1491,8 @@
        "no": 8,
        "play_pct": [
         50,
-        26,
-        24
+        27,
+        23
        ],
        "prob": null,
        "prob_src": null
@@ -1513,8 +1513,8 @@
        "no": 9,
        "play_pct": [
         26,
-        23,
-        51
+        22,
+        52
        ],
        "prob": null,
        "prob_src": null
@@ -1534,9 +1534,9 @@
        "league": "ITA Serie A",
        "no": 10,
        "play_pct": [
-        70,
+        69,
         16,
-        14
+        15
        ],
        "prob": null,
        "prob_src": null
@@ -1556,9 +1556,9 @@
        "league": "ITA Serie A",
        "no": 11,
        "play_pct": [
-        35,
+        36,
         21,
-        44
+        43
        ],
        "prob": null,
        "prob_src": null
@@ -1579,8 +1579,8 @@
        "no": 12,
        "play_pct": [
         44,
-        25,
-        31
+        26,
+        30
        ],
        "prob": null,
        "prob_src": null
@@ -1739,13 +1739,13 @@
      "title": "Midtukekupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 10714,
+     "turnover": 12112,
      "week": 1
     }
    },
-   "tried_at": "2026-12-30T23:01:30Z",
+   "tried_at": "2026-12-31T00:01:10Z",
    "typed": [],
-   "written_at": "2026-12-30T23:01:30Z"
+   "written_at": "2026-12-31T00:01:10Z"
   }
  },
  "version": 1
