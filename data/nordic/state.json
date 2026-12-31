@@ -677,8 +677,8 @@
        "no": 10,
        "play_pct": [
         48,
-        27,
-        25
+        26,
+        26
        ],
        "prob": null,
        "prob_src": null
@@ -881,7 +881,7 @@
      "title": "Lørdagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 537537,
+     "turnover": 538090,
      "week": 53
     },
     "69606": {
@@ -1743,9 +1743,9 @@
      "week": 1
     }
    },
-   "tried_at": "2026-12-31T05:01:19Z",
+   "tried_at": "2026-12-31T06:01:12Z",
    "typed": [],
-   "written_at": "2026-12-31T05:01:19Z"
+   "written_at": "2026-12-31T06:01:12Z"
   }
  },
  "version": 1
