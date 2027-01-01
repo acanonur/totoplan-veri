@@ -544,9 +544,9 @@
        "league": "ENG Premier League",
        "no": 4,
        "play_pct": [
-        61,
+        62,
         22,
-        17
+        16
        ],
        "prob": null,
        "prob_src": null
@@ -633,8 +633,8 @@
        "no": 8,
        "play_pct": [
         31,
-        30,
-        39
+        29,
+        40
        ],
        "prob": null,
        "prob_src": null
@@ -655,8 +655,8 @@
        "no": 9,
        "play_pct": [
         62,
-        20,
-        18
+        21,
+        17
        ],
        "prob": null,
        "prob_src": null
@@ -677,8 +677,8 @@
        "no": 10,
        "play_pct": [
         50,
-        27,
-        23
+        28,
+        22
        ],
        "prob": null,
        "prob_src": null
@@ -698,9 +698,9 @@
        "league": "ENG League 2",
        "no": 11,
        "play_pct": [
-        43,
+        44,
         30,
-        27
+        26
        ],
        "prob": null,
        "prob_src": null
@@ -881,7 +881,7 @@
      "title": "Lørdagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 1427318,
+     "turnover": 1488434,
      "week": 53
     },
     "69606": {
@@ -973,9 +973,9 @@
        "league": "SPA LaLiga",
        "no": 4,
        "play_pct": [
-        26,
+        25,
         24,
-        50
+        51
        ],
        "prob": null,
        "prob_src": null
@@ -1310,7 +1310,7 @@
      "title": "Søndagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 384388,
+     "turnover": 390206,
      "week": 53
     },
     "69616": {
@@ -1424,8 +1424,8 @@
        "league": "ENG Premier League",
        "no": 5,
        "play_pct": [
-        64,
-        19,
+        63,
+        20,
         17
        ],
        "prob": null,
@@ -1447,8 +1447,8 @@
        "no": 6,
        "play_pct": [
         18,
-        20,
-        62
+        21,
+        61
        ],
        "prob": null,
        "prob_src": null
@@ -1739,13 +1739,13 @@
      "title": "Midtukekupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 49714,
+     "turnover": 50488,
      "week": 1
     }
    },
-   "tried_at": "2027-01-01T21:01:10Z",
+   "tried_at": "2027-01-01T22:01:08Z",
    "typed": [],
-   "written_at": "2027-01-01T21:01:10Z"
+   "written_at": "2027-01-01T22:01:08Z"
   }
  },
  "version": 1
