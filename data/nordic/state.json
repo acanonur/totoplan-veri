@@ -500,9 +500,9 @@
        "league": "ENG Premier League",
        "no": 2,
        "play_pct": [
-        78,
+        79,
         11,
-        11
+        10
        ],
        "prob": null,
        "prob_src": null
@@ -566,9 +566,9 @@
        "league": "ENG Premier League",
        "no": 5,
        "play_pct": [
-        52,
+        53,
         27,
-        21
+        20
        ],
        "prob": null,
        "prob_src": null
@@ -610,8 +610,8 @@
        "league": "ENG League 1",
        "no": 7,
        "play_pct": [
-        71,
-        15,
+        72,
+        14,
         14
        ],
        "prob": null,
@@ -654,9 +654,9 @@
        "league": "ENG League 1",
        "no": 9,
        "play_pct": [
-        60,
+        61,
         21,
-        19
+        18
        ],
        "prob": null,
        "prob_src": null
@@ -881,7 +881,7 @@
      "title": "Lørdagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 1175392,
+     "turnover": 1221192,
      "week": 53
     },
     "69606": {
@@ -1061,9 +1061,9 @@
        "league": "ITA Serie A",
        "no": 8,
        "play_pct": [
-        23,
+        22,
         21,
-        56
+        57
        ],
        "prob": null,
        "prob_src": null
@@ -1128,8 +1128,8 @@
        "no": 11,
        "play_pct": [
         19,
-        18,
-        63
+        17,
+        64
        ],
        "prob": null,
        "prob_src": null
@@ -1310,7 +1310,7 @@
      "title": "Søndagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 354371,
+     "turnover": 361461,
      "week": 53
     },
     "69616": {
@@ -1380,8 +1380,8 @@
        "league": "ENG Premier League",
        "no": 3,
        "play_pct": [
-        67,
-        17,
+        66,
+        18,
         16
        ],
        "prob": null,
@@ -1446,9 +1446,9 @@
        "league": "ENG Premier League",
        "no": 6,
        "play_pct": [
-        18,
+        19,
         20,
-        62
+        61
        ],
        "prob": null,
        "prob_src": null
@@ -1739,13 +1739,13 @@
      "title": "Midtukekupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 44843,
+     "turnover": 45747,
      "week": 1
     }
    },
-   "tried_at": "2027-01-01T16:01:12Z",
+   "tried_at": "2027-01-01T17:01:12Z",
    "typed": [],
-   "written_at": "2027-01-01T16:01:12Z"
+   "written_at": "2027-01-01T17:01:12Z"
   }
  },
  "version": 1
