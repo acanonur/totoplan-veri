@@ -2,11 +2,11 @@
  "closes": [
   "2027-01-01T19:55:00Z"
  ],
- "content_hash": "142f56272205b6c298e7cc26506a25cd1716bf23edc502cc8b2b6e3dd628feb7",
- "last_deploy_at": "2027-01-01T19:46:15Z",
+ "content_hash": "0a2e4e6fc031eda67771285d31d76f6467fa00771ef68a6085b74e44952bfab2",
+ "last_deploy_at": "2027-01-01T20:01:05Z",
  "last_odds_at": "2027-01-01T18:59:28Z",
  "last_odds_try_at": "2027-01-01T18:59:28Z",
- "last_publish_at": "2027-01-01T19:46:15Z",
+ "last_publish_at": "2027-01-01T20:01:05Z",
  "offset": {
   "2026/2027": 352
  },
@@ -1686,7 +1686,7 @@
     "closes_at": "2027-01-01T19:55:00Z",
     "estimated_turnover_try": 133900000,
     "id": "sportoto-378",
-    "is_default": true,
+    "is_default": false,
     "matches": [
      {
       "away": "Tümosan Konyaspor",
@@ -2099,7 +2099,7 @@
     "percentages_at": "2027-01-01T19:46:15Z",
     "program_no": 378,
     "season": "2026-2027",
-    "status": "open",
+    "status": "closed",
     "title": "26. Oyun Programı",
     "week": 26
    },

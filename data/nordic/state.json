@@ -632,8 +632,8 @@
        "league": "ENG League 1",
        "no": 8,
        "play_pct": [
-        32,
-        29,
+        31,
+        30,
         39
        ],
        "prob": null,
@@ -881,7 +881,7 @@
      "title": "Lørdagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 1313248,
+     "turnover": 1366149,
      "week": 53
     },
     "69606": {
@@ -1017,9 +1017,9 @@
        "league": "SPA LaLiga",
        "no": 6,
        "play_pct": [
-        75,
+        76,
         12,
-        13
+        12
        ],
        "prob": null,
        "prob_src": null
@@ -1310,7 +1310,7 @@
      "title": "Søndagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 371278,
+     "turnover": 376966,
      "week": 53
     },
     "69616": {
@@ -1336,9 +1336,9 @@
        "league": "ENG Premier League",
        "no": 1,
        "play_pct": [
-        19,
+        18,
         17,
-        64
+        65
        ],
        "prob": null,
        "prob_src": null
@@ -1380,8 +1380,8 @@
        "league": "ENG Premier League",
        "no": 3,
        "play_pct": [
-        66,
-        18,
+        67,
+        17,
         16
        ],
        "prob": null,
@@ -1512,8 +1512,8 @@
        "league": "ENG Premier League",
        "no": 9,
        "play_pct": [
-        23,
         24,
+        23,
         53
        ],
        "prob": null,
@@ -1534,8 +1534,8 @@
        "league": "ITA Serie A",
        "no": 10,
        "play_pct": [
-        75,
-        13,
+        76,
+        12,
         12
        ],
        "prob": null,
@@ -1579,8 +1579,8 @@
        "no": 12,
        "play_pct": [
         39,
-        28,
-        33
+        29,
+        32
        ],
        "prob": null,
        "prob_src": null
@@ -1739,13 +1739,13 @@
      "title": "Midtukekupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 47658,
+     "turnover": 49159,
      "week": 1
     }
    },
-   "tried_at": "2027-01-01T18:59:35Z",
+   "tried_at": "2027-01-01T20:01:11Z",
    "typed": [],
-   "written_at": "2027-01-01T18:59:35Z"
+   "written_at": "2027-01-01T20:01:11Z"
   }
  },
  "version": 1
