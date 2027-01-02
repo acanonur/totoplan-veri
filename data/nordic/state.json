@@ -611,8 +611,8 @@
        "no": 7,
        "play_pct": [
         74,
-        14,
-        12
+        13,
+        13
        ],
        "prob": null,
        "prob_src": null
@@ -881,7 +881,7 @@
      "title": "Lørdagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 1638187,
+     "turnover": 1650781,
      "week": 53
     },
     "69606": {
@@ -907,8 +907,8 @@
        "league": "ENG Premier League",
        "no": 1,
        "play_pct": [
-        65,
-        19,
+        66,
+        18,
         16
        ],
        "prob": null,
@@ -1017,8 +1017,8 @@
        "league": "SPA LaLiga",
        "no": 6,
        "play_pct": [
-        76,
-        12,
+        77,
+        11,
         12
        ],
        "prob": null,
@@ -1310,7 +1310,7 @@
      "title": "Søndagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 400348,
+     "turnover": 401316,
      "week": 53
     },
     "69616": {
@@ -1743,9 +1743,9 @@
      "week": 1
     }
    },
-   "tried_at": "2027-01-02T01:01:30Z",
+   "tried_at": "2027-01-02T02:01:08Z",
    "typed": [],
-   "written_at": "2027-01-02T01:01:30Z"
+   "written_at": "2027-01-02T02:01:08Z"
   }
  },
  "version": 1
