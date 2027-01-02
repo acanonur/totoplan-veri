@@ -610,8 +610,8 @@
        "league": "ENG League 1",
        "no": 7,
        "play_pct": [
-        74,
-        14,
+        75,
+        13,
         12
        ],
        "prob": null,
@@ -654,9 +654,9 @@
        "league": "ENG League 1",
        "no": 9,
        "play_pct": [
-        63,
+        64,
         20,
-        17
+        16
        ],
        "prob": null,
        "prob_src": null
@@ -881,7 +881,7 @@
      "title": "Lørdagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 1705270,
+     "turnover": 1791649,
      "week": 53
     },
     "69606": {
@@ -907,8 +907,8 @@
        "league": "ENG Premier League",
        "no": 1,
        "play_pct": [
-        66,
-        18,
+        65,
+        19,
         16
        ],
        "prob": null,
@@ -996,8 +996,8 @@
        "no": 5,
        "play_pct": [
         40,
-        30,
-        30
+        29,
+        31
        ],
        "prob": null,
        "prob_src": null
@@ -1310,7 +1310,7 @@
      "title": "Søndagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 404544,
+     "turnover": 411035,
      "week": 53
     },
     "69616": {
@@ -1512,9 +1512,9 @@
        "league": "ENG Premier League",
        "no": 9,
        "play_pct": [
+        24,
         23,
-        23,
-        54
+        53
        ],
        "prob": null,
        "prob_src": null
@@ -1739,13 +1739,13 @@
      "title": "Midtukekupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 53103,
+     "turnover": 53584,
      "week": 1
     }
    },
-   "tried_at": "2027-01-02T07:01:12Z",
+   "tried_at": "2027-01-02T08:01:05Z",
    "typed": [],
-   "written_at": "2027-01-02T07:01:12Z"
+   "written_at": "2027-01-02T08:01:05Z"
   }
  },
  "version": 1
