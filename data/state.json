@@ -1,12 +1,13 @@
 {
  "closes": [
-  "2027-01-01T19:55:00Z"
+  "2027-01-01T19:55:00Z",
+  "2027-01-05T17:25:00Z"
  ],
- "content_hash": "8e08a7d0e9690499b63b97f43ae7cb022339d1191cc4b6312385a7ef879c82cc",
- "last_deploy_at": "2027-01-02T09:01:05Z",
- "last_odds_at": "2027-01-01T18:59:28Z",
- "last_odds_try_at": "2027-01-01T18:59:28Z",
- "last_publish_at": "2027-01-02T09:01:05Z",
+ "content_hash": "c1c0c2e06ec85bd1da1a0a44553ae2be896c86ebfbd74a71ce9d7a08da194e8e",
+ "last_deploy_at": "2027-01-02T11:01:22Z",
+ "last_odds_at": "2027-01-02T11:01:22Z",
+ "last_odds_try_at": "2027-01-02T11:01:22Z",
+ "last_publish_at": "2027-01-02T11:01:22Z",
  "offset": {
   "2026/2027": 352
  },
@@ -2388,6 +2389,291 @@
     }
    },
    "round_id": 1554
+  },
+  "379": {
+   "bulletin": {
+    "carryover_try": null,
+    "closes_at": "2027-01-05T17:25:00Z",
+    "estimated_turnover_try": 133900000,
+    "id": "sportoto-379",
+    "is_default": true,
+    "matches": [
+     {
+      "away": "Fenerbahçe",
+      "away_short": "Fenerbahçe",
+      "cancelled": false,
+      "home": "Trabzonspor",
+      "home_short": "Trabzonspor",
+      "kickoff": "2027-01-05T17:30:00Z",
+      "league": null,
+      "no": 1,
+      "play_pct": null,
+      "play_pct_sources": null,
+      "prob": [
+       0.3313,
+       0.2396,
+       0.4292
+      ],
+      "prob_src": "odds",
+      "value": null
+     },
+     {
+      "away": "Brentford",
+      "away_short": "Brentford",
+      "cancelled": false,
+      "home": "Arsenal",
+      "home_short": "Arsenal",
+      "kickoff": "2027-01-05T19:30:00Z",
+      "league": "Premier League",
+      "no": 2,
+      "play_pct": null,
+      "play_pct_sources": null,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Bournemouth",
+      "away_short": "Bournemouth",
+      "cancelled": false,
+      "home": "Brighton",
+      "home_short": "Brighton",
+      "kickoff": "2027-01-05T19:30:00Z",
+      "league": "Premier League",
+      "no": 3,
+      "play_pct": null,
+      "play_pct_sources": null,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Aston Villa",
+      "away_short": "Aston Villa",
+      "cancelled": false,
+      "home": "Everton",
+      "home_short": "Everton",
+      "kickoff": "2027-01-05T19:30:00Z",
+      "league": "Premier League",
+      "no": 4,
+      "play_pct": null,
+      "play_pct_sources": null,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Hull City",
+      "away_short": "Hull City",
+      "cancelled": false,
+      "home": "Nottingham Forest",
+      "home_short": "Nottm Forest",
+      "kickoff": "2027-01-05T19:30:00Z",
+      "league": "Premier League",
+      "no": 5,
+      "play_pct": null,
+      "play_pct_sources": null,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Chelsea",
+      "away_short": "Chelsea",
+      "cancelled": false,
+      "home": "Crystal Palace",
+      "home_short": "Crystal Palace",
+      "kickoff": "2027-01-06T19:30:00Z",
+      "league": "Premier League",
+      "no": 6,
+      "play_pct": null,
+      "play_pct_sources": null,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Tottenham",
+      "away_short": "Tottenham",
+      "cancelled": false,
+      "home": "Fulham",
+      "home_short": "Fulham",
+      "kickoff": "2027-01-06T19:30:00Z",
+      "league": "Premier League",
+      "no": 7,
+      "play_pct": null,
+      "play_pct_sources": null,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Coventry",
+      "away_short": "Coventry",
+      "cancelled": false,
+      "home": "Ipswich Town",
+      "home_short": "Ipswich Town",
+      "kickoff": "2027-01-06T19:30:00Z",
+      "league": "Premier League",
+      "no": 8,
+      "play_pct": null,
+      "play_pct_sources": null,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Manchester City",
+      "away_short": "Man. City",
+      "cancelled": false,
+      "home": "Leeds United",
+      "home_short": "Leeds United",
+      "kickoff": "2027-01-06T20:15:00Z",
+      "league": "Premier League",
+      "no": 9,
+      "play_pct": null,
+      "play_pct_sources": null,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "AC Monza",
+      "away_short": "AC Monza",
+      "cancelled": false,
+      "home": "Genoa",
+      "home_short": "Genoa",
+      "kickoff": "2027-01-05T17:30:00Z",
+      "league": "Serie A",
+      "no": 10,
+      "play_pct": null,
+      "play_pct_sources": null,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Torino",
+      "away_short": "Torino",
+      "cancelled": false,
+      "home": "Juventus",
+      "home_short": "Juventus",
+      "kickoff": "2027-01-06T11:30:00Z",
+      "league": "Serie A",
+      "no": 11,
+      "play_pct": null,
+      "play_pct_sources": null,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Bologna",
+      "away_short": "Bologna",
+      "cancelled": false,
+      "home": "Frosinone",
+      "home_short": "Frosinone",
+      "kickoff": "2027-01-06T14:00:00Z",
+      "league": "Serie A",
+      "no": 12,
+      "play_pct": null,
+      "play_pct_sources": null,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Como 1907",
+      "away_short": "Como 1907",
+      "cancelled": false,
+      "home": "Atalanta",
+      "home_short": "Atalanta",
+      "kickoff": "2027-01-06T17:00:00Z",
+      "league": "Serie A",
+      "no": 13,
+      "play_pct": null,
+      "play_pct_sources": null,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Inter",
+      "away_short": "Inter",
+      "cancelled": false,
+      "home": "Lazio",
+      "home_short": "Lazio",
+      "kickoff": "2027-01-06T19:45:00Z",
+      "league": "Serie A",
+      "no": 14,
+      "play_pct": null,
+      "play_pct_sources": null,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     },
+     {
+      "away": "Benfica",
+      "away_short": "Benfica",
+      "cancelled": false,
+      "home": "Porto",
+      "home_short": "Porto",
+      "kickoff": "2027-01-05T20:15:00Z",
+      "league": null,
+      "no": 15,
+      "play_pct": null,
+      "play_pct_sources": null,
+      "prob": null,
+      "prob_src": null,
+      "value": null
+     }
+    ],
+    "odds_at": "2027-01-02T11:01:22Z",
+    "opens_at": null,
+    "percentages_at": null,
+    "program_no": 379,
+    "season": "2026-2027",
+    "status": "open",
+    "title": "27. Oyun Programı",
+    "week": 27
+   },
+   "closes_at": "2027-01-05T17:25:00Z",
+   "ext": [
+    3464396,
+    3430546,
+    3430547,
+    3430544,
+    3430545,
+    3433099,
+    3433096,
+    3433097,
+    3433098,
+    3430512,
+    3432784,
+    3432782,
+    3432785,
+    3433081,
+    3430513
+   ],
+   "odds": {
+    "at": "2027-01-02T11:01:22Z",
+    "by_ext": {
+     "3464396": {
+      "at": "2027-01-02T11:01:22Z",
+      "prob": [
+       0.3313,
+       0.2396,
+       0.4292
+      ],
+      "src": "odds"
+     }
+    }
+   },
+   "pct": {
+    "at": "2027-01-02T11:01:22Z",
+    "by_ext": {}
+   },
+   "round_id": 1555
   }
  },
  "results": {
