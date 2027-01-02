@@ -500,9 +500,9 @@
        "league": "ENG Premier League",
        "no": 2,
        "play_pct": [
-        81,
+        82,
         10,
-        9
+        8
        ],
        "prob": null,
        "prob_src": null
@@ -611,8 +611,8 @@
        "no": 7,
        "play_pct": [
         74,
-        13,
-        13
+        14,
+        12
        ],
        "prob": null,
        "prob_src": null
@@ -881,7 +881,7 @@
      "title": "Lørdagskupongen",
      "told_at": null,
      "tried_at": null,
-     "turnover": 1650781,
+     "turnover": 1653420,
      "week": 53
     },
     "69606": {
@@ -1743,9 +1743,9 @@
      "week": 1
     }
    },
-   "tried_at": "2027-01-02T05:01:10Z",
+   "tried_at": "2027-01-02T06:01:06Z",
    "typed": [],
-   "written_at": "2027-01-02T05:01:10Z"
+   "written_at": "2027-01-02T06:01:06Z"
   }
  },
  "version": 1
